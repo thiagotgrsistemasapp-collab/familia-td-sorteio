@@ -1,35 +1,85 @@
-create table if not exists public.config_sorteio (
-  id int primary key default 1,
-  valor_cota numeric default 10,
-  data_sorteio text default 'SÁB • 20H',
-  total_numeros int default 50,
-  chave_pix text default '(11) 99999-9999',
-  whatsapp text default '5511999999999',
-  admin_pin text default '1234',
-  ganhador_atual jsonb default null,
-  historico jsonb default '[]'::jsonb,
-  atualizado_em timestamptz default now()
-);
-
-insert into public.config_sorteio (id) values (1) on conflict (id) do nothing;
-
-create table if not exists public.cotas_sorteio (
-  numero int primary key,
-  status text not null default 'livre',
-  nome text default '',
-  telefone text default '',
-  atualizado_em timestamptz default now()
-);
-
-insert into public.cotas_sorteio (numero, status)
-select generate_series(1, 100), 'livre'
-on conflict (numero) do nothing;
-
-alter table public.config_sorteio enable row level security;
-alter table public.cotas_sorteio enable row level security;
-
-create policy "Acesso publico config" on public.config_sorteio for all using (true) with check (true);
-create policy "Acesso publico cotas" on public.cotas_sorteio for all using (true) with check (true);
-
-alter publication supabase_realtime add table public.config_sorteio;
-alter publication supabase_realtime add table public.cotas_sorteio;
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Família TD Multimarcas • Sorteio de Camisas</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131822;
+      --card-2: #1a2130;
+      --text: #f3f6fb;
+      --muted: #9aa6bd;
+      --gold: #d4af37;
+      --gold-2: #f0d26e;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --border: rgba(212, 175, 55, 0.22);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
+    .container { max-width: 1060px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(135deg, #121722, #1b2232); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 20px; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .monogram {
+      width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+      background: #ffffff; color: #0b0e14; font-weight: 900; font-size: 20px; letter-spacing: -1px;
+      border: 2px solid var(--gold); box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
+    }
+    .brand h1 { font-size: 18px; color: var(--gold-2); letter-spacing: 0.4px; }
+    .brand p { font-size: 13px; color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    }
+    .badge.ok { color: #4ade80; border-color: rgba(74, 222, 128, 0.35); background: rgba(22, 163, 74, 0.14); }
+    .badge.warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(217, 119, 6, 0.14); }
+    button, input, select {
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      background: var(--card-2); color: var(--text); padding: 10px 14px; font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s ease; }
+    button:hover { filter: brightness(1.08); }
+    button.gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #0b0e14; border: none; }
+    button.green { background: var(--green); color: #fff; border: none; }
+    button.amber { background: var(--amber); color: #fff; border: none; }
+    button.red { background: var(--red); color: #fff; border: none; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .card .val { font-size: 22px; font-weight: 800; color: var(--gold-2); margin-top: 6px; }
+    .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .jersey-card {
+      background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; overflow: hidden;
+    }
+    .jersey-card img { width: 100%; height: 155px; object-fit: cover; background: #0e131c; display: block; }
+    .jersey-card .info { padding: 12px; }
+    .jersey-card .title { font-weight: 800; font-size: 14px; }
+    .jersey-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+    .dot.livre { background: var(--card-2); border: 1px solid rgba(255,255,255,0.25); }
+    .dot.reservado { background: var(--amber); }
+    .dot.pago { background: var(--green); }
+    .cotas-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-bottom: 18px;
+    }
+    .cota {
+      padding: 12px 6px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 14px;
+      border: 1px solid rgba(255,255,255,0.12); background: var(--card-2); cursor: pointer; user-select: none;
+    }
+    .cota.selected { outline: 2px solid var(--gold-2); background: rgba(212, 175, 55, 0.2); }
+    .cota.reservado { background: rgba(217, 119, 6, 0.25); border-color: var(--amber); color: #fcd34d; }
+    .cota.pago { background: rgba(22, 163, 74, 0.28); border-color: var(--green); color: #86efac; }
+    .cota small
