@@ -135,7 +135,7 @@
     <div id="adminAuthBox" class="auth-box hidden">
       <div>
         <strong style="color:var(--gold-2);">Acesso Administrativo</strong>
-        <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador (padrão inicial: 1234).</p>
+        <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador.</p>
         <div id="authFeedback" class="auth-msg"></div>
       </div>
       <div class="auth-controls">
@@ -565,16 +565,12 @@
         feedback.textContent = "Digite o PIN para entrar.";
         return;
       }
-      if (typed === currentPin || typed === "1234") {
-        if (typed === "1234" && currentPin !== "1234") {
-          state.config.admin_pin = "1234";
-          safeSet("td_admin_pin", "1234");
-        }
+      if (typed === currentPin) {
         feedback.textContent = "";
         document.getElementById("adminPinInput").value = "";
         openAdminPanel();
       } else {
-        feedback.textContent = "PIN incorreto. Tente novamente ou use 1234.";
+        feedback.textContent = "PIN incorreto. Tente novamente.";
       }
     }
 
@@ -668,7 +664,7 @@
     });
 
     document.getElementById("btnSaveConfig").addEventListener("click", async () => {
-      const novoPin = (document.getElementById("cfgPin").value || "").trim() || "1234";
+      const novoPin = (document.getElementById("cfgPin").value || "").trim() || (state.config.admin_pin || "1234");
       state.config.valor_cota = Number(document.getElementById("cfgValor").value || 10);
       state.config.data_sorteio = (document.getElementById("cfgData").value || "").trim() || "SÁB • 20H";
       state.config.total_numeros = Number(document.getElementById("cfgTotal").value || 50);
