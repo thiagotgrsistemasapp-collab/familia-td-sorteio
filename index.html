@@ -82,4 +82,431 @@
     .cota.selected { outline: 2px solid var(--gold-2); background: rgba(212, 175, 55, 0.2); }
     .cota.reservado { background: rgba(217, 119, 6, 0.25); border-color: var(--amber); color: #fcd34d; }
     .cota.pago { background: rgba(22, 163, 74, 0.28); border-color: var(--green); color: #86efac; }
-    .cota small
+    .cota small { display: block; font-size: 10px; font-weight: 600; opacity: 0.85; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .panel h2 { font-size: 16px; color: var(--gold-2); margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+    .winner-box {
+      background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(22,163,74,0.14));
+      border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="monogram">TD</div>
+        <div>
+          <h1>FAMÍLIA TD MULTIMARCAS</h1>
+          <p id="subtituloSorteio">Sorteio Oficial de Camisas • Reserva Rápida via WhatsApp</p>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="statusSync" class="badge warn">Supabase: Local</span>
+        <button id="btnAdminToggle" class="gold">🔒 Admin</button>
+      </div>
+    </header>
+
+    <div id="winnerBanner" class="winner-box hidden"></div>
+
+    <section class="grid-cards">
+      <div class="card"><div class="label">Valor da Cota</div><div class="val" id="valCota">R$ 10,00</div></div>
+      <div class="card"><div class="label">Data / Horário</div><div class="val" id="valData">SÁB • 20H</div></div>
+      <div class="card"><div class="label">Cotas Disponíveis</div><div class="val" id="valDisponiveis">0 / 50</div></div>
+      <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">(11) 99999-9999</div></div>
+    </section>
+
+    <section class="jerseys" id="jerseysGrid"></section>
+
+    <section class="panel" id="publicBookingPanel">
+      <h2>Escolha seus números</h2>
+      <div class="legend">
+        <span><i class="dot livre"></i> Livre</span>
+        <span><i class="dot reservado"></i> Reservado</span>
+        <span><i class="dot pago"></i> Pago</span>
+      </div>
+      <div id="cotasGrid" class="cotas-grid"></div>
+      <div class="form-row">
+        <input id="buyerName" type="text" placeholder="Seu nome completo" />
+        <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
+        <button id="btnReserveWhatsApp" class="green">Reservar e Enviar no WhatsApp</button>
+      </div>
+      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado.</p>
+    </section>
+
+    <section class="panel hidden" id="adminPanel">
+      <h2>Painel Administrativo • Família TD Multimarcas</h2>
+
+      <div class="form-row" style="margin-bottom:16px;">
+        <input id="sbUrl" type="text" placeholder="Supabase Project URL (https://xxxx.supabase.co)" />
+        <input id="sbKey" type="password" placeholder="Supabase Publishable / anon Key" />
+        <button id="btnSaveSupabase" class="gold">Ligar Supabase</button>
+      </div>
+
+      <div class="form-row">
+        <input id="cfgValor" type="number" step="0.01" placeholder="Valor da cota (R$)" />
+        <input id="cfgData" type="text" placeholder="Data/Hora (ex: SÁB • 20H)" />
+        <input id="cfgTotal" type="number" min="1" max="100" placeholder="Total de números (até 100)" />
+        <input id="cfgPix" type="text" placeholder="Chave PIX" />
+        <input id="cfgZap" type="text" placeholder="WhatsApp vendas (5511...)" />
+        <input id="cfgPin" type="text" placeholder="Novo PIN Admin" />
+      </div>
+      <div class="actions" style="margin-bottom:18px;">
+        <button id="btnSaveConfig" class="gold">Salvar Configurações</button>
+        <button id="btnSortear" class="green">🎲 Sortear Ganhador (Pagos)</button>
+        <button id="btnResetCotas" class="red">Zerar Todas as Cotas</button>
+      </div>
+
+      <h2 style="margin-top:8px;">Gerenciar Cota Selecionada no Admin</h2>
+      <div class="form-row">
+        <input id="admNum" type="number" placeholder="Nº da cota" />
+        <input id="admNome" type="text" placeholder="Nome do comprador" />
+        <input id="admFone" type="tel" placeholder="Telefone do comprador" />
+        <select id="admStatus">
+          <option value="livre">livre</option>
+          <option value="reservado">reservado</option>
+          <option value="pago">pago</option>
+        </select>
+        <button id="btnUpdateCota" class="amber">Atualizar Cota</button>
+      </div>
+
+      <h2 style="margin-top:16px;">Fotos das 4 Camisas</h2>
+      <div class="form-row" id="photoInputs"></div>
+    </section>
+  </div>
+
+  <script>
+    const CAMISAS_PADRAO = [
+      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: "https://placehold.co/400x240/131822/f3f6fb?text=Sao+Paulo+FC+(Branca)" },
+      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: "https://placehold.co/400x240/131822/f0d26e?text=Corinthians+(Creme/Branco)" },
+      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: "https://placehold.co/400x240/131822/4ade80?text=Palmeiras+(Verde)" },
+      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: "https://placehold.co/400x240/131822/f3f6fb?text=Santos+FC+(Branca)" }
+    ];
+
+    let state = {
+      config: {
+        valor_cota: 10,
+        data_sorteio: "SÁB • 20H",
+        total_numeros: 50,
+        chave_pix: "(11) 99999-9999",
+        whatsapp: "5511999999999",
+        admin_pin: "1234",
+        ganhador_atual: null
+      },
+      cotas: [],
+      fotos: JSON.parse(localStorage.getItem("td_fotos_camisas") || "null") || CAMISAS_PADRAO,
+      selected: [],
+      isAdmin: false,
+      sb: null
+    };
+
+    function initLocalCotas() {
+      state.cotas = Array.from({ length: 100 }, (_, i) => ({
+        numero: i + 1,
+        status: "livre",
+        nome: "",
+        telefone: ""
+      }));
+    }
+
+    function getSavedSbCreds() {
+      return {
+        url: localStorage.getItem("td_sb_url") || "",
+        key: localStorage.getItem("td_sb_key") || ""
+      };
+    }
+
+    async function connectSupabase() {
+      const { url, key } = getSavedSbCreds();
+      const badge = document.getElementById("statusSync");
+      if (!url || !key || !window.supabase) {
+        state.sb = null;
+        badge.textContent = "Supabase: Local";
+        badge.className = "badge warn";
+        return;
+      }
+      try {
+        state.sb = window.supabase.createClient(url.trim(), key.trim());
+        await pullFromSupabase();
+        subscribeRealtime();
+        badge.textContent = "Supabase: Conectado";
+        badge.className = "badge ok";
+      } catch (e) {
+        console.error(e);
+        badge.textContent = "Supabase: Erro Conexão";
+        badge.className = "badge warn";
+      }
+    }
+
+    async function pullFromSupabase() {
+      if (!state.sb) return;
+      const { data: cfgData } = await state.sb.from("config_sorteio").select("*").eq("id", 1).single();
+      if (cfgData) state.config = { ...state.config, ...cfgData };
+
+      const { data: cotasData } = await state.sb.from("cotas_sorteio").select("*").order("numero", { ascending: true });
+      if (cotasData && cotasData.length) {
+        const map = new Map(cotasData.map(c => [c.numero, c]));
+        state.cotas = state.cotas.map(c => map.get(c.numero) || c);
+      }
+      renderAll();
+    }
+
+    function subscribeRealtime() {
+      if (!state.sb) return;
+      state.sb.channel("sorteio-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "config_sorteio" }, () => pullFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "cotas_sorteio" }, () => pullFromSupabase())
+        .subscribe();
+    }
+
+    function renderJerseys() {
+      const wrap = document.getElementById("jerseysGrid");
+      wrap.innerHTML = state.fotos.map(j => `
+        <div class="jersey-card">
+          <img src="${j.img}" alt="${j.nome}" />
+          <div class="info">
+            <div class="title">${j.nome}</div>
+            <div class="sub">${j.detalhe}</div>
+          </div>
+        </div>
+      `).join("");
+
+      const inputsWrap = document.getElementById("photoInputs");
+      inputsWrap.innerHTML = state.fotos.map((j, idx) => `
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">${j.nome} (${j.detalhe})</label>
+          <input type="file" accept="image/*" data-idx="${idx}" class="foto-file" style="width:100%;padding:6px;" />
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".foto-file").forEach(inp => {
+        inp.addEventListener("change", (ev) => {
+          const file = ev.target.files[0];
+          const idx = Number(ev.target.dataset.idx);
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.fotos[idx].img = reader.result;
+            localStorage.setItem("td_fotos_camisas", JSON.stringify(state.fotos));
+            renderJerseys();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+
+    function renderAll() {
+      const total = Math.min(100, Math.max(1, Number(state.config.total_numeros || 50)));
+      const visiveis = state.cotas.slice(0, total);
+      const livres = visiveis.filter(c => c.status === "livre").length;
+
+      document.getElementById("valCota").textContent = `R$ ${Number(state.config.valor_cota || 0).toFixed(2).replace(".", ",")}`;
+      document.getElementById("valData").textContent = state.config.data_sorteio || "SÁB • 20H";
+      document.getElementById("valDisponiveis").textContent = `${livres} / ${total}`;
+      document.getElementById("valPix").textContent = state.config.chave_pix || "-";
+
+      const winEl = document.getElementById("winnerBanner");
+      if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
+        const g = state.config.ganhador_atual;
+        winEl.classList.remove("hidden");
+        winEl.innerHTML = `<strong>🏆 Ganhador Atual:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"})`;
+      } else {
+        winEl.classList.add("hidden");
+      }
+
+      const grid = document.getElementById("cotasGrid");
+      grid.innerHTML = visiveis.map(c => {
+        const isSel = state.selected.includes(c.numero);
+        return `
+          <div class="cota ${c.status} ${isSel ? "selected" : ""}" data-num="${c.numero}">
+            ${String(c.numero).padStart(2, "0")}
+            <small>${c.status === "livre" ? "LIVRE" : (c.nome || c.status.toUpperCase())}</small>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".cota").forEach(el => {
+        el.addEventListener("click", () => {
+          const num = Number(el.dataset.num);
+          const cota = state.cotas.find(x => x.numero === num);
+          if (state.isAdmin) {
+            document.getElementById("admNum").value = cota.numero;
+            document.getElementById("admNome").value = cota.nome || "";
+            document.getElementById("admFone").value = cota.telefone || "";
+            document.getElementById("admStatus").value = cota.status || "livre";
+            return;
+          }
+          if (cota.status !== "livre") {
+            alert(`Número ${num} já está ${cota.status}.`);
+            return;
+          }
+          if (state.selected.includes(num)) {
+            state.selected = state.selected.filter(n => n !== num);
+          } else {
+            state.selected.push(num);
+          }
+          state.selected.sort((a, b) => a - b);
+          renderAll();
+        });
+      });
+
+      const totalSel = state.selected.length * Number(state.config.valor_cota || 0);
+      document.getElementById("selectedSummary").textContent = state.selected.length
+        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")}`
+        : "Nenhum número selecionado.";
+    }
+
+    document.getElementById("btnReserveWhatsApp").addEventListener("click", async () => {
+      const nome = document.getElementById("buyerName").value.trim();
+      const telefone = document.getElementById("buyerPhone").value.trim();
+      if (!state.selected.length) return alert("Selecione pelo menos um número livre.");
+      if (!nome || !telefone) return alert("Preencha seu nome e WhatsApp.");
+
+      for (const num of state.selected) {
+        const item = state.cotas.find(c => c.numero === num);
+        if (item) {
+          item.status = "reservado";
+          item.nome = nome;
+          item.telefone = telefone;
+          if (state.sb) {
+            await state.sb.from("cotas_sorteio").upsert({
+              numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
+            });
+          }
+        }
+      }
+
+      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const msg = encodeURIComponent(
+        `Olá Família TD Multimarcas! Quero reservar os números: ${state.selected.join(", ")}\n` +
+        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}`
+      );
+      const zap = (state.config.whatsapp || "5511999999999").replace(/\D/g, "");
+      state.selected = [];
+      renderAll();
+      window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
+    });
+
+    document.getElementById("btnAdminToggle").addEventListener("click", () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        document.getElementById("adminPanel").classList.add("hidden");
+        return;
+      }
+      const pin = prompt("Digite o PIN de Administrador:");
+      if (pin === (state.config.admin_pin || "1234")) {
+        state.isAdmin = true;
+        document.getElementById("adminPanel").classList.remove("hidden");
+        const creds = getSavedSbCreds();
+        document.getElementById("sbUrl").value = creds.url;
+        document.getElementById("sbKey").value = creds.key;
+        document.getElementById("cfgValor").value = state.config.valor_cota;
+        document.getElementById("cfgData").value = state.config.data_sorteio;
+        document.getElementById("cfgTotal").value = state.config.total_numeros;
+        document.getElementById("cfgPix").value = state.config.chave_pix;
+        document.getElementById("cfgZap").value = state.config.whatsapp;
+        document.getElementById("cfgPin").value = state.config.admin_pin;
+      } else {
+        alert("PIN incorreto.");
+      }
+    });
+
+    document.getElementById("btnSaveSupabase").addEventListener("click", async () => {
+      localStorage.setItem("td_sb_url", document.getElementById("sbUrl").value.trim());
+      localStorage.setItem("td_sb_key", document.getElementById("sbKey").value.trim());
+      await connectSupabase();
+      alert("Configuração do Supabase salva.");
+    });
+
+    document.getElementById("btnSaveConfig").addEventListener("click", async () => {
+      state.config.valor_cota = Number(document.getElementById("cfgValor").value || 10);
+      state.config.data_sorteio = document.getElementById("cfgData").value.trim() || "SÁB • 20H";
+      state.config.total_numeros = Number(document.getElementById("cfgTotal").value || 50);
+      state.config.chave_pix = document.getElementById("cfgPix").value.trim();
+      state.config.whatsapp = document.getElementById("cfgZap").value.trim();
+      state.config.admin_pin = document.getElementById("cfgPin").value.trim() || "1234";
+
+      if (state.sb) {
+        const { error } = await state.sb.from("config_sorteio").upsert({
+          id: 1,
+          valor_cota: state.config.valor_cota,
+          data_sorteio: state.config.data_sorteio,
+          total_numeros: state.config.total_numeros,
+          chave_pix: state.config.chave_pix,
+          whatsapp: state.config.whatsapp,
+          admin_pin: state.config.admin_pin,
+          atualizado_em: new Date().toISOString()
+        });
+        if (error) return alert("Erro ao salvar no Supabase: " + error.message);
+      }
+      renderAll();
+      alert("Configurações atualizadas.");
+    });
+
+    document.getElementById("btnUpdateCota").addEventListener("click", async () => {
+      const numero = Number(document.getElementById("admNum").value);
+      const nome = document.getElementById("admNome").value.trim();
+      const telefone = document.getElementById("admFone").value.trim();
+      const status = document.getElementById("admStatus").value;
+      const item = state.cotas.find(c => c.numero === numero);
+      if (!item) return alert("Número inválido.");
+
+      item.status = status;
+      item.nome = status === "livre" ? "" : nome;
+      item.telefone = status === "livre" ? "" : telefone;
+
+      if (state.sb) {
+        const { error } = await state.sb.from("cotas_sorteio").upsert({
+          numero,
+          status: item.status,
+          nome: item.nome,
+          telefone: item.telefone,
+          atualizado_em: new Date().toISOString()
+        });
+        if (error) return alert("Erro ao atualizar cota: " + error.message);
+      }
+      renderAll();
+      alert(`Cota #${numero} atualizada para ${status}.`);
+    });
+
+    document.getElementById("btnSortear").addEventListener("click", async () => {
+      const pagos = state.cotas.filter(c => c.status === "pago");
+      if (!pagos.length) return alert("Não há cotas marcadas como PAGO para sortear.");
+      const sorteado = pagos[Math.floor(Math.random() * pagos.length)];
+      state.config.ganhador_atual = {
+        numero: sorteado.numero,
+        nome: sorteado.nome,
+        telefone: sorteado.telefone,
+        data: new Date().toISOString()
+      };
+      if (state.sb) {
+        await state.sb.from("config_sorteio").update({
+          ganhador_atual: state.config.ganhador_atual,
+          atualizado_em: new Date().toISOString()
+        }).eq("id", 1);
+      }
+      renderAll();
+      alert(`Ganhador sorteado: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
+    });
+
+    document.getElementById("btnResetCotas").addEventListener("click", async () => {
+      if (!confirm("Deseja realmente zerar todas as cotas para LIVRE?")) return;
+      state.cotas.forEach(c => { c.status = "livre"; c.nome = ""; c.telefone = ""; });
+      state.config.ganhador_atual = null;
+      if (state.sb) {
+        await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
+        await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
+      }
+      renderAll();
+      alert("Todas as cotas foram zeradas.");
+    });
+
+    initLocalCotas();
+    renderJerseys();
+    renderAll();
+    connectSupabase();
+  </script>
+</body>
+</html>
