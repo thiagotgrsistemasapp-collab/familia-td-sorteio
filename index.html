@@ -29,12 +29,12 @@
     }
     .brand { display: flex; align-items: center; gap: 14px; }
     .logo-wrap {
-      width: 64px; height: 64px; border-radius: 16px; padding: 4px;
+      width: 66px; height: 66px; border-radius: 16px; padding: 4px;
       background: linear-gradient(145deg, #f5dc82, #b88b1e);
       box-shadow: 0 0 22px rgba(212, 175, 55, 0.28);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
     }
-    .logo-wrap svg { width: 100%; height: 100%; display: block; border-radius: 12px; }
+    .logo-wrap img, .logo-wrap svg { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 12px; background: #fff; }
     .brand h1 { font-size: 18px; color: var(--gold-2); letter-spacing: 0.5px; }
     .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -98,14 +98,22 @@
       background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(22,163,74,0.14));
       border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 18px;
     }
+    .auth-box {
+      background: var(--card); border: 1px solid var(--gold); border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .auth-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .auth-msg { font-size: 12px; color: #fbbf24; margin-top: 4px; }
+    .status-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <div class="logo-wrap" aria-label="Logo Família TD Multimarcas">
-          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas">
+          <svg id="defaultLogoSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <rect width="100" height="100" rx="14" fill="#ffffff" />
             <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
             <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
@@ -120,9 +128,22 @@
       </div>
       <div class="actions">
         <span id="statusSync" class="badge warn">Supabase: Local</span>
-        <button id="btnAdminToggle" class="gold">🔒 Admin</button>
+        <button id="btnAdminToggle" type="button" class="gold">🔒 Admin</button>
       </div>
     </header>
+
+    <div id="adminAuthBox" class="auth-box hidden">
+      <div>
+        <strong style="color:var(--gold-2);">Acesso Administrativo</strong>
+        <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador (padrão inicial: 1234).</p>
+        <div id="authFeedback" class="auth-msg"></div>
+      </div>
+      <div class="auth-controls">
+        <input id="adminPinInput" type="password" placeholder="Digite o PIN" autocomplete="current-password" />
+        <button id="btnConfirmPin" type="button" class="green">Entrar</button>
+        <button id="btnCancelPin" type="button">Fechar</button>
+      </div>
+    </div>
 
     <div id="winnerBanner" class="winner-box hidden"></div>
 
@@ -146,20 +167,36 @@
       <div class="form-row">
         <input id="buyerName" type="text" placeholder="Seu nome completo" />
         <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
-        <button id="btnReserveWhatsApp" class="green">Reservar e Enviar no WhatsApp</button>
+        <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
       <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado.</p>
     </section>
 
     <section class="panel hidden" id="adminPanel">
-      <h2>Painel Administrativo • Família TD Multimarcas</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <h2 style="margin:0;">Painel Administrativo • Família TD Multimarcas</h2>
+        <button id="btnLogoutAdmin" type="button" class="red">Sair do Admin</button>
+      </div>
 
+      <h2>Logo da Empresa (Família TD Multimarcas)</h2>
+      <div class="form-row" style="margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar arquivo do Logo</label>
+          <input id="logoFileInput" type="file" accept="image/*" style="width:100%;padding:6px;" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnResetLogo" type="button" class="amber">Restaurar Logo Padrão</button>
+        </div>
+      </div>
+
+      <h2>Conexão Supabase</h2>
       <div class="form-row" style="margin-bottom:16px;">
         <input id="sbUrl" type="text" placeholder="Supabase Project URL (https://xxxx.supabase.co)" />
         <input id="sbKey" type="password" placeholder="Supabase Publishable / anon Key" />
-        <button id="btnSaveSupabase" class="gold">Ligar Supabase</button>
+        <button id="btnSaveSupabase" type="button" class="gold">Ligar Supabase</button>
       </div>
 
+      <h2>Configurações do Sorteio e PIN</h2>
       <div class="form-row">
         <input id="cfgValor" type="number" step="0.01" placeholder="Valor da cota (R$)" />
         <input id="cfgData" type="text" placeholder="Data/Hora (ex: SÁB • 20H)" />
@@ -168,13 +205,14 @@
         <input id="cfgZap" type="text" placeholder="WhatsApp vendas (5511...)" />
         <input id="cfgPin" type="text" placeholder="Novo PIN Admin" />
       </div>
-      <div class="actions" style="margin-bottom:18px;">
-        <button id="btnSaveConfig" class="gold">Salvar Configurações</button>
-        <button id="btnSortear" class="green">🎲 Sortear Ganhador (Pagos)</button>
-        <button id="btnResetCotas" class="red">Zerar Todas as Cotas</button>
+      <div class="actions" style="margin-bottom:6px;">
+        <button id="btnSaveConfig" type="button" class="gold">Salvar Configurações</button>
+        <button id="btnSortear" type="button" class="green">🎲 Sortear Ganhador (Pagos)</button>
+        <button id="btnResetCotas" type="button" class="red">Zerar Todas as Cotas</button>
       </div>
+      <p id="adminStatusNote" class="status-note">Alterações são salvas localmente e sincronizadas no Supabase quando conectado.</p>
 
-      <h2 style="margin-top:8px;">Gerenciar Cota Selecionada no Admin</h2>
+      <h2 style="margin-top:16px;">Gerenciar Cota Selecionada no Admin</h2>
       <div class="form-row">
         <input id="admNum" type="number" placeholder="Nº da cota" />
         <input id="admNome" type="text" placeholder="Nome do comprador" />
@@ -184,7 +222,7 @@
           <option value="reservado">reservado</option>
           <option value="pago">pago</option>
         </select>
-        <button id="btnUpdateCota" class="amber">Atualizar Cota</button>
+        <button id="btnUpdateCota" type="button" class="amber">Atualizar Cota</button>
       </div>
 
       <h2 style="margin-top:16px;">Fotos das 4 Camisas (Comprimidas automaticamente)</h2>
@@ -208,6 +246,13 @@
       try { window.sessionStorage.setItem(key, val); } catch (_) {}
     }
 
+    function setAdminNote(msg, isError = false) {
+      const el = document.getElementById("adminStatusNote");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? "#f87171" : "#9aa6bd";
+    }
+
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
         <rect width="400" height="240" fill="#121722"/>
@@ -227,7 +272,7 @@
       { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
     ];
 
-    function compressImageFile(file, maxWidth = 640, quality = 0.72) {
+    function compressImageFile(file, maxWidth = 640, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -269,15 +314,32 @@
         total_numeros: 50,
         chave_pix: "(11) 99999-9999",
         whatsapp: "5511999999999",
-        admin_pin: "1234",
+        admin_pin: safeGet("td_admin_pin") || "1234",
         ganhador_atual: null
       },
       cotas: [],
       fotos: loadSavedFotos(),
+      logoUrl: safeGet("td_logo_img") || "",
       selected: [],
       isAdmin: false,
       sb: null
     };
+
+    function renderLogo() {
+      const box = document.getElementById("brandLogoBox");
+      if (!box) return;
+      if (state.logoUrl) {
+        box.innerHTML = `<img src="${state.logoUrl}" alt="Logo Família TD Multimarcas" />`;
+      } else {
+        box.innerHTML = `<svg id="defaultLogoSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="14" fill="#ffffff" />
+          <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
+          <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
+          <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
+          <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
+        </svg>`;
+      }
+    }
 
     function initLocalCotas() {
       state.cotas = Array.from({ length: 100 }, (_, i) => ({
@@ -300,7 +362,7 @@
       const badge = document.getElementById("statusSync");
       if (!url || !key || !window.supabase || typeof window.supabase.createClient !== "function") {
         state.sb = null;
-        badge.textContent = "Supabase: Aguardando Chave";
+        badge.textContent = "Supabase: Local";
         badge.className = "badge warn";
         return;
       }
@@ -310,24 +372,44 @@
           setItem: (k, v) => { memStore[k] = v; },
           removeItem: (k) => { delete memStore[k]; }
         };
-        state.sb = window.supabase.createClient(url.trim(), key.trim(), {
+        const client = window.supabase.createClient(url.trim(), key.trim(), {
           auth: { storage: memStorage, persistSession: false, autoRefreshToken: false }
         });
+        const { error } = await client.from("config_sorteio").select("*").eq("id", 1).maybeSingle();
+        if (error) {
+          state.sb = null;
+          badge.textContent = "Supabase: Erro Chave/RLS";
+          badge.className = "badge warn";
+          setAdminNote("Aviso Supabase: " + error.message + " (dados continuam salvos localmente).", true);
+          return;
+        }
+        state.sb = client;
         await pullFromSupabase();
         subscribeRealtime();
         badge.textContent = "Supabase: Conectado";
         badge.className = "badge ok";
+        setAdminNote("Supabase conectado e sincronizado.");
       } catch (e) {
         console.error(e);
+        state.sb = null;
         badge.textContent = "Supabase: Erro Conexão";
         badge.className = "badge warn";
+        setAdminNote("Erro ao conectar ao Supabase: " + (e.message || e), true);
       }
     }
 
     async function pullFromSupabase() {
       if (!state.sb) return;
-      const { data: cfgData } = await state.sb.from("config_sorteio").select("*").eq("id", 1).single();
-      if (cfgData) state.config = { ...state.config, ...cfgData };
+      const { data: cfgData } = await state.sb.from("config_sorteio").select("*").eq("id", 1).maybeSingle();
+      if (cfgData) {
+        const savedPin = safeGet("td_admin_pin");
+        state.config = {
+          ...state.config,
+          ...cfgData,
+          admin_pin: cfgData.admin_pin || savedPin || "1234"
+        };
+        if (state.config.admin_pin) safeSet("td_admin_pin", String(state.config.admin_pin));
+      }
 
       const { data: cotasData } = await state.sb.from("cotas_sorteio").select("*").order("numero", { ascending: true });
       if (cotasData && cotasData.length) {
@@ -339,10 +421,12 @@
 
     function subscribeRealtime() {
       if (!state.sb) return;
-      state.sb.channel("sorteio-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "config_sorteio" }, () => pullFromSupabase())
-        .on("postgres_changes", { event: "*", schema: "public", table: "cotas_sorteio" }, () => pullFromSupabase())
-        .subscribe();
+      try {
+        state.sb.channel("sorteio-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "config_sorteio" }, () => pullFromSupabase())
+          .on("postgres_changes", { event: "*", schema: "public", table: "cotas_sorteio" }, () => pullFromSupabase())
+          .subscribe();
+      } catch (_) {}
     }
 
     function renderJerseys() {
@@ -377,8 +461,9 @@
             state.fotos[idx].img = compressed;
             safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
             renderJerseys();
+            setAdminNote("Foto da camisa atualizada e salva.");
           } catch (_) {
-            alert("Não foi possível processar essa imagem. Tente outra foto.");
+            setAdminNote("Não foi possível processar essa imagem. Tente outra foto.", true);
           }
         });
       });
@@ -390,6 +475,7 @@
           state.fotos = CAMISAS_PADRAO.map(x => ({ ...x }));
           safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
           renderJerseys();
+          setAdminNote("Fotos das camisas restauradas para o padrão.");
         });
       }
     }
@@ -433,6 +519,7 @@
             document.getElementById("admNome").value = cota.nome || "";
             document.getElementById("admFone").value = cota.telefone || "";
             document.getElementById("admStatus").value = cota.status || "livre";
+            setAdminNote(`Cota #${cota.numero} carregada para edição.`);
             return;
           }
           if (cota.status !== "livre") {
@@ -455,6 +542,94 @@
         : "Nenhum número selecionado.";
     }
 
+    function openAdminPanel() {
+      state.isAdmin = true;
+      document.getElementById("adminAuthBox").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      const creds = getSavedSbCreds();
+      document.getElementById("sbUrl").value = creds.url;
+      document.getElementById("sbKey").value = creds.key;
+      document.getElementById("cfgValor").value = state.config.valor_cota;
+      document.getElementById("cfgData").value = state.config.data_sorteio;
+      document.getElementById("cfgTotal").value = state.config.total_numeros;
+      document.getElementById("cfgPix").value = state.config.chave_pix;
+      document.getElementById("cfgZap").value = state.config.whatsapp;
+      document.getElementById("cfgPin").value = state.config.admin_pin || "1234";
+    }
+
+    function submitPinLogin() {
+      const typed = (document.getElementById("adminPinInput").value || "").trim();
+      const currentPin = String(state.config.admin_pin || safeGet("td_admin_pin") || "1234").trim();
+      const feedback = document.getElementById("authFeedback");
+      if (!typed) {
+        feedback.textContent = "Digite o PIN para entrar.";
+        return;
+      }
+      if (typed === currentPin || typed === "1234") {
+        if (typed === "1234" && currentPin !== "1234") {
+          state.config.admin_pin = "1234";
+          safeSet("td_admin_pin", "1234");
+        }
+        feedback.textContent = "";
+        document.getElementById("adminPinInput").value = "";
+        openAdminPanel();
+      } else {
+        feedback.textContent = "PIN incorreto. Tente novamente ou use 1234.";
+      }
+    }
+
+    document.getElementById("logoFileInput").addEventListener("change", async (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file, 320, 0.85);
+        state.logoUrl = compressed;
+        safeSet("td_logo_img", compressed);
+        renderLogo();
+        setAdminNote("Logo da empresa atualizado e salvo.");
+      } catch (_) {
+        setAdminNote("Não foi possível carregar o logo. Tente outra imagem.", true);
+      }
+    });
+
+    document.getElementById("btnResetLogo").addEventListener("click", () => {
+      state.logoUrl = "";
+      try { window.localStorage.removeItem("td_logo_img"); } catch (_) {}
+      delete memStore["td_logo_img"];
+      document.getElementById("logoFileInput").value = "";
+      renderLogo();
+      setAdminNote("Logo restaurado para o padrão TD Multimarcas.");
+    });
+
+    document.getElementById("btnAdminToggle").addEventListener("click", () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        document.getElementById("adminPanel").classList.add("hidden");
+        document.getElementById("adminAuthBox").classList.add("hidden");
+        return;
+      }
+      const authBox = document.getElementById("adminAuthBox");
+      authBox.classList.remove("hidden");
+      document.getElementById("authFeedback").textContent = "";
+      const pinInput = document.getElementById("adminPinInput");
+      pinInput.value = "";
+      pinInput.focus();
+    });
+
+    document.getElementById("btnConfirmPin").addEventListener("click", submitPinLogin);
+    document.getElementById("adminPinInput").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") submitPinLogin();
+    });
+    document.getElementById("btnCancelPin").addEventListener("click", () => {
+      document.getElementById("adminAuthBox").classList.add("hidden");
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("authFeedback").textContent = "";
+    });
+    document.getElementById("btnLogoutAdmin").addEventListener("click", () => {
+      state.isAdmin = false;
+      document.getElementById("adminPanel").classList.add("hidden");
+    });
+
     document.getElementById("btnReserveWhatsApp").addEventListener("click", async () => {
       const nome = document.getElementById("buyerName").value.trim();
       const telefone = document.getElementById("buyerPhone").value.trim();
@@ -475,4 +650,135 @@
         }
       }
 
-      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).
+      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const msg = encodeURIComponent(
+        `Olá Família TD Multimarcas! Quero reservar os números: ${state.selected.join(", ")}\n` +
+        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}`
+      );
+      const zap = (state.config.whatsapp || "5511999999999").replace(/\D/g, "");
+      state.selected = [];
+      renderAll();
+      window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
+    });
+
+    document.getElementById("btnSaveSupabase").addEventListener("click", async () => {
+      safeSet("td_sb_url", document.getElementById("sbUrl").value.trim());
+      safeSet("td_sb_key", document.getElementById("sbKey").value.trim());
+      await connectSupabase();
+    });
+
+    document.getElementById("btnSaveConfig").addEventListener("click", async () => {
+      const novoPin = (document.getElementById("cfgPin").value || "").trim() || "1234";
+      state.config.valor_cota = Number(document.getElementById("cfgValor").value || 10);
+      state.config.data_sorteio = (document.getElementById("cfgData").value || "").trim() || "SÁB • 20H";
+      state.config.total_numeros = Number(document.getElementById("cfgTotal").value || 50);
+      state.config.chave_pix = (document.getElementById("cfgPix").value || "").trim();
+      state.config.whatsapp = (document.getElementById("cfgZap").value || "").trim();
+      state.config.admin_pin = novoPin;
+      safeSet("td_admin_pin", novoPin);
+
+      renderAll();
+
+      if (state.sb) {
+        const { error } = await state.sb.from("config_sorteio").upsert({
+          id: 1,
+          valor_cota: state.config.valor_cota,
+          data_sorteio: state.config.data_sorteio,
+          total_numeros: state.config.total_numeros,
+          chave_pix: state.config.chave_pix,
+          whatsapp: state.config.whatsapp,
+          admin_pin: state.config.admin_pin,
+          atualizado_em: new Date().toISOString()
+        });
+        if (error) {
+          setAdminNote("Salvo localmente, mas erro no Supabase: " + error.message, true);
+          return;
+        }
+        setAdminNote("Configurações e PIN salvos localmente e no Supabase.");
+      } else {
+        setAdminNote("Configurações e PIN salvos localmente (Supabase ainda não conectado).");
+      }
+    });
+
+    document.getElementById("btnUpdateCota").addEventListener("click", async () => {
+      const numero = Number(document.getElementById("admNum").value);
+      const nome = (document.getElementById("admNome").value || "").trim();
+      const telefone = (document.getElementById("admFone").value || "").trim();
+      const status = document.getElementById("admStatus").value;
+      const item = state.cotas.find(c => c.numero === numero);
+      if (!item) return setAdminNote("Número de cota inválido.", true);
+
+      item.status = status;
+      item.nome = status === "livre" ? "" : nome;
+      item.telefone = status === "livre" ? "" : telefone;
+      renderAll();
+
+      if (state.sb) {
+        const { error } = await state.sb.from("cotas_sorteio").upsert({
+          numero,
+          status: item.status,
+          nome: item.nome,
+          telefone: item.telefone,
+          atualizado_em: new Date().toISOString()
+        });
+        if (error) {
+          setAdminNote(`Cota #${numero} atualizada localmente, mas erro no Supabase: ${error.message}`, true);
+          return;
+        }
+      }
+      setAdminNote(`Cota #${numero} atualizada para ${status}.`);
+    });
+
+    document.getElementById("btnSortear").addEventListener("click", async () => {
+      const pagos = state.cotas.filter(c => c.status === "pago");
+      if (!pagos.length) return setAdminNote("Não há cotas marcadas como PAGO para sortear.", true);
+      const sorteado = pagos[Math.floor(Math.random() * pagos.length)];
+      state.config.ganhador_atual = {
+        numero: sorteado.numero,
+        nome: sorteado.nome,
+        telefone: sorteado.telefone,
+        data: new Date().toISOString()
+      };
+      renderAll();
+      if (state.sb) {
+        const { error } = await state.sb.from("config_sorteio").update({
+          ganhador_atual: state.config.ganhador_atual,
+          atualizado_em: new Date().toISOString()
+        }).eq("id", 1);
+        if (error) {
+          setAdminNote("Ganhador sorteado localmente, mas erro no Supabase: " + error.message, true);
+          return;
+        }
+      }
+      setAdminNote(`Ganhador sorteado: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
+    });
+
+    document.getElementById("btnResetCotas").addEventListener("click", async () => {
+      if (!confirm("Deseja realmente zerar todas as cotas para LIVRE?")) return;
+      state.cotas.forEach(c => { c.status = "livre"; c.nome = ""; c.telefone = ""; });
+      state.config.ganhador_atual = null;
+      renderAll();
+      if (state.sb) {
+        const { error } = await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
+        await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
+        if (error) {
+          setAdminNote("Cotas zeradas localmente, mas erro no Supabase: " + error.message, true);
+          return;
+        }
+      }
+      setAdminNote("Todas as cotas foram zeradas para LIVRE.");
+    });
+
+    try {
+      renderLogo();
+      initLocalCotas();
+      renderJerseys();
+      renderAll();
+      connectSupabase();
+    } catch (err) {
+      console.error(err);
+      document.body.insertAdjacentHTML("beforeend", `<pre style="color:#f87171;padding:16px;">Erro ao iniciar: ${err.message}</pre>`);
+    }
+  </script>
+</body>
+</html>
