@@ -112,22 +112,14 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas">
-          <svg id="defaultLogoSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-            <rect width="100" height="100" rx="14" fill="#ffffff" />
-            <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
-            <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
-            <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
-            <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
-          </svg>
-        </div>
+        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas"></div>
         <div>
           <h1>FAMÍLIA TD MULTIMARCAS</h1>
           <p id="subtituloSorteio">Sorteio Oficial de Camisas • Reserva Rápida via WhatsApp</p>
         </div>
       </div>
       <div class="actions">
-        <span id="statusSync" class="badge warn">Supabase: Local</span>
+        <span id="statusSync" class="badge warn">A ligar...</span>
         <button id="btnAdminToggle" type="button" class="gold">🔒 Admin</button>
       </div>
     </header>
@@ -135,7 +127,7 @@
     <div id="adminAuthBox" class="auth-box hidden">
       <div>
         <strong style="color:var(--gold-2);">Acesso Administrativo</strong>
-        <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador.</p>
+        <p style="font-size:13px;color:var(--muted);">Digite o seu PIN de administrador.</p>
         <div id="authFeedback" class="auth-msg"></div>
       </div>
       <div class="auth-controls">
@@ -157,7 +149,7 @@
     <section class="jerseys" id="jerseysGrid"></section>
 
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha seus números</h2>
+      <h2>Escolha os seus números</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
         <span><i class="dot reservado"></i> Reservado</span>
@@ -165,8 +157,8 @@
       </div>
       <div id="cotasGrid" class="cotas-grid"></div>
       <div class="form-row">
-        <input id="buyerName" type="text" placeholder="Seu nome completo" />
-        <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
+        <input id="buyerName" type="text" placeholder="O seu nome completo" />
+        <input id="buyerPhone" type="tel" placeholder="O seu WhatsApp (ex: 11999999999)" />
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
       <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado.</p>
@@ -178,22 +170,15 @@
         <button id="btnLogoutAdmin" type="button" class="red">Sair do Admin</button>
       </div>
 
-      <h2>Logo da Empresa (Família TD Multimarcas)</h2>
+      <h2>Logo da Empresa (Sincronizado Online)</h2>
       <div class="form-row" style="margin-bottom:14px;">
         <div>
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar arquivo do Logo</label>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar ficheiro do Logo</label>
           <input id="logoFileInput" type="file" accept="image/*" style="width:100%;padding:6px;" />
         </div>
         <div style="display:flex;align-items:flex-end;">
           <button id="btnResetLogo" type="button" class="amber">Restaurar Logo Padrão</button>
         </div>
-      </div>
-
-      <h2>Conexão Supabase</h2>
-      <div class="form-row" style="margin-bottom:16px;">
-        <input id="sbUrl" type="text" placeholder="Supabase Project URL (https://xxxx.supabase.co)" />
-        <input id="sbKey" type="password" placeholder="Supabase Publishable / anon Key" />
-        <button id="btnSaveSupabase" type="button" class="gold">Ligar Supabase</button>
       </div>
 
       <h2>Configurações do Sorteio e PIN</h2>
@@ -206,13 +191,13 @@
         <input id="cfgPin" type="text" placeholder="Novo PIN Admin" />
       </div>
       <div class="actions" style="margin-bottom:6px;">
-        <button id="btnSaveConfig" type="button" class="gold">Salvar Configurações</button>
+        <button id="btnSaveConfig" type="button" class="gold">Guardar Configurações Online</button>
         <button id="btnSortear" type="button" class="green">🎲 Sortear Ganhador (Pagos)</button>
         <button id="btnResetCotas" type="button" class="red">Zerar Todas as Cotas</button>
       </div>
-      <p id="adminStatusNote" class="status-note">Alterações são salvas localmente e sincronizadas no Supabase quando conectado.</p>
+      <p id="adminStatusNote" class="status-note">Todas as alterações são gravadas diretamente na base online.</p>
 
-      <h2 style="margin-top:16px;">Gerenciar Cota Selecionada no Admin</h2>
+      <h2 style="margin-top:16px;">Gerir Cota Selecionada no Admin</h2>
       <div class="form-row">
         <input id="admNum" type="number" placeholder="Nº da cota" />
         <input id="admNome" type="text" placeholder="Nome do comprador" />
@@ -222,10 +207,10 @@
           <option value="reservado">reservado</option>
           <option value="pago">pago</option>
         </select>
-        <button id="btnUpdateCota" type="button" class="amber">Atualizar Cota</button>
+        <button id="btnUpdateCota" type="button" class="amber">Atualizar Cota Online</button>
       </div>
 
-      <h2 style="margin-top:16px;">Fotos das 4 Camisas (Comprimidas automaticamente)</h2>
+      <h2 style="margin-top:16px;">Fotos das 4 Camisas (Sincronizadas Online)</h2>
       <div class="actions" style="margin-bottom:10px;">
         <button id="btnResetFotos" class="amber" type="button">Restaurar Fotos Padrão</button>
       </div>
@@ -234,23 +219,15 @@
   </div>
 
   <script>
-    const memStore = {};
-    function safeGet(key) {
-      try { return window.localStorage.getItem(key); } catch (_) {}
-      try { return window.sessionStorage.getItem(key); } catch (_) {}
-      return memStore[key] || null;
-    }
-    function safeSet(key, val) {
-      memStore[key] = val;
-      try { window.localStorage.setItem(key, val); } catch (_) {}
-      try { window.sessionStorage.setItem(key, val); } catch (_) {}
-    }
+    const SUPABASE_URL_FIXA = "https://xmgvjblpcjlgrddkvapc.supabase.co";
+    const SUPABASE_KEY_FIXA = "sb_publishable_qdmZ4RUqupFu5GsoB2yLZg_PYp5u-M1Y9r4V12kH3aA";
 
+    const memStore = {};
     function setAdminNote(msg, isError = false) {
       const el = document.getElementById("adminStatusNote");
       if (!el) return;
       el.textContent = msg;
-      el.style.color = isError ? "#f87171" : "#9aa6bd";
+      el.style.color = isError ? "#f87171" : "#4ade80";
     }
 
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
@@ -272,7 +249,7 @@
       { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
     ];
 
-    function compressImageFile(file, maxWidth = 640, quality = 0.75) {
+    function compressImageFile(file, maxWidth = 480, quality = 0.68) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -296,17 +273,6 @@
       });
     }
 
-    function loadSavedFotos() {
-      try {
-        const raw = safeGet("td_fotos_camisas");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length === 4) return parsed;
-        }
-      } catch (_) {}
-      return CAMISAS_PADRAO.map(x => ({ ...x }));
-    }
-
     let state = {
       config: {
         valor_cota: 10,
@@ -314,12 +280,13 @@
         total_numeros: 50,
         chave_pix: "(11) 99999-9999",
         whatsapp: "5511999999999",
-        admin_pin: safeGet("td_admin_pin") || "1234",
-        ganhador_atual: null
+        admin_pin: "1234",
+        ganhador_atual: null,
+        logo_img: "",
+        fotos_camisas: null
       },
       cotas: [],
-      fotos: loadSavedFotos(),
-      logoUrl: safeGet("td_logo_img") || "",
+      fotos: CAMISAS_PADRAO.map(x => ({ ...x })),
       selected: [],
       isAdmin: false,
       sb: null
@@ -328,10 +295,10 @@
     function renderLogo() {
       const box = document.getElementById("brandLogoBox");
       if (!box) return;
-      if (state.logoUrl) {
-        box.innerHTML = `<img src="${state.logoUrl}" alt="Logo Família TD Multimarcas" />`;
+      if (state.config.logo_img) {
+        box.innerHTML = `<img src="${state.config.logo_img}" alt="Logo Família TD Multimarcas" />`;
       } else {
-        box.innerHTML = `<svg id="defaultLogoSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        box.innerHTML = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <rect width="100" height="100" rx="14" fill="#ffffff" />
           <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
           <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
@@ -350,51 +317,32 @@
       }));
     }
 
-    function getSavedSbCreds() {
-      return {
-        url: safeGet("td_sb_url") || "https://xmgvjblpcjlgrddkvapc.supabase.co",
-        key: safeGet("td_sb_key") || ""
-      };
-    }
-
     async function connectSupabase() {
-      const { url, key } = getSavedSbCreds();
       const badge = document.getElementById("statusSync");
-      if (!url || !key || !window.supabase || typeof window.supabase.createClient !== "function") {
-        state.sb = null;
-        badge.textContent = "Supabase: Local";
-        badge.className = "badge warn";
-        return;
-      }
       try {
         const memStorage = {
           getItem: (k) => memStore[k] || null,
           setItem: (k, v) => { memStore[k] = v; },
           removeItem: (k) => { delete memStore[k]; }
         };
-        const client = window.supabase.createClient(url.trim(), key.trim(), {
+        const client = window.supabase.createClient(SUPABASE_URL_FIXA.trim(), SUPABASE_KEY_FIXA.trim(), {
           auth: { storage: memStorage, persistSession: false, autoRefreshToken: false }
         });
-        const { error } = await client.from("config_sorteio").select("*").eq("id", 1).maybeSingle();
+        const { error } = await client.from("config_sorteio").select("id").eq("id", 1).maybeSingle();
         if (error) {
-          state.sb = null;
-          badge.textContent = "Supabase: Erro Chave/RLS";
+          badge.textContent = "Offline (Erro RLS/Chave)";
           badge.className = "badge warn";
-          setAdminNote("Aviso Supabase: " + error.message + " (dados continuam salvos localmente).", true);
+          setAdminNote("Erro Supabase: " + error.message, true);
           return;
         }
         state.sb = client;
         await pullFromSupabase();
         subscribeRealtime();
-        badge.textContent = "Supabase: Conectado";
+        badge.textContent = "Online • Tempo Real";
         badge.className = "badge ok";
-        setAdminNote("Supabase conectado e sincronizado.");
       } catch (e) {
-        console.error(e);
-        state.sb = null;
-        badge.textContent = "Supabase: Erro Conexão";
+        badge.textContent = "Offline (Erro Rede)";
         badge.className = "badge warn";
-        setAdminNote("Erro ao conectar ao Supabase: " + (e.message || e), true);
       }
     }
 
@@ -402,13 +350,14 @@
       if (!state.sb) return;
       const { data: cfgData } = await state.sb.from("config_sorteio").select("*").eq("id", 1).maybeSingle();
       if (cfgData) {
-        const savedPin = safeGet("td_admin_pin");
-        state.config = {
-          ...state.config,
-          ...cfgData,
-          admin_pin: cfgData.admin_pin || savedPin || "1234"
-        };
-        if (state.config.admin_pin) safeSet("td_admin_pin", String(state.config.admin_pin));
+        state.config = { ...state.config, ...cfgData };
+        if (Array.isArray(cfgData.fotos_camisas) && cfgData.fotos_camisas.length === 4) {
+          state.fotos = cfgData.fotos_camisas;
+        } else {
+          state.fotos = CAMISAS_PADRAO.map(x => ({ ...x }));
+        }
+        renderLogo();
+        renderJerseys();
       }
 
       const { data: cotasData } = await state.sb.from("cotas_sorteio").select("*").order("numero", { ascending: true });
@@ -456,14 +405,20 @@
           const file = ev.target.files[0];
           const idx = Number(ev.target.dataset.idx);
           if (!file) return;
+          if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
           try {
-            const compressed = await compressImageFile(file, 640, 0.72);
+            setAdminNote("A enviar foto para o servidor online...");
+            const compressed = await compressImageFile(file, 480, 0.68);
             state.fotos[idx].img = compressed;
-            safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
+            const { error } = await state.sb.from("config_sorteio").update({
+              fotos_camisas: state.fotos,
+              atualizado_em: new Date().toISOString()
+            }).eq("id", 1);
+            if (error) return setAdminNote("Erro ao guardar foto online: " + error.message, true);
             renderJerseys();
-            setAdminNote("Foto da camisa atualizada e salva.");
+            setAdminNote("Foto da camisa guardada online para todos os clientes!");
           } catch (_) {
-            setAdminNote("Não foi possível processar essa imagem. Tente outra foto.", true);
+            setAdminNote("Não foi possível processar essa imagem.", true);
           }
         });
       });
@@ -471,11 +426,16 @@
       const btnResetFotos = document.getElementById("btnResetFotos");
       if (btnResetFotos && !btnResetFotos.dataset.bound) {
         btnResetFotos.dataset.bound = "1";
-        btnResetFotos.addEventListener("click", () => {
+        btnResetFotos.addEventListener("click", async () => {
           state.fotos = CAMISAS_PADRAO.map(x => ({ ...x }));
-          safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
           renderJerseys();
-          setAdminNote("Fotos das camisas restauradas para o padrão.");
+          if (state.sb) {
+            await state.sb.from("config_sorteio").update({
+              fotos_camisas: null,
+              atualizado_em: new Date().toISOString()
+            }).eq("id", 1);
+          }
+          setAdminNote("Fotos restauradas para o padrão online.");
         });
       }
     }
@@ -546,9 +506,6 @@
       state.isAdmin = true;
       document.getElementById("adminAuthBox").classList.add("hidden");
       document.getElementById("adminPanel").classList.remove("hidden");
-      const creds = getSavedSbCreds();
-      document.getElementById("sbUrl").value = creds.url;
-      document.getElementById("sbKey").value = creds.key;
       document.getElementById("cfgValor").value = state.config.valor_cota;
       document.getElementById("cfgData").value = state.config.data_sorteio;
       document.getElementById("cfgTotal").value = state.config.total_numeros;
@@ -559,7 +516,7 @@
 
     function submitPinLogin() {
       const typed = (document.getElementById("adminPinInput").value || "").trim();
-      const currentPin = String(state.config.admin_pin || safeGet("td_admin_pin") || "1234").trim();
+      const currentPin = String(state.config.admin_pin || "1234").trim();
       const feedback = document.getElementById("authFeedback");
       if (!typed) {
         feedback.textContent = "Digite o PIN para entrar.";
@@ -577,24 +534,34 @@
     document.getElementById("logoFileInput").addEventListener("change", async (ev) => {
       const file = ev.target.files[0];
       if (!file) return;
+      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
       try {
-        const compressed = await compressImageFile(file, 320, 0.85);
-        state.logoUrl = compressed;
-        safeSet("td_logo_img", compressed);
+        setAdminNote("A enviar logo para o servidor online...");
+        const compressed = await compressImageFile(file, 260, 0.8);
+        const { error } = await state.sb.from("config_sorteio").update({
+          logo_img: compressed,
+          atualizado_em: new Date().toISOString()
+        }).eq("id", 1);
+        if (error) return setAdminNote("Erro ao guardar logo online: " + error.message, true);
+        state.config.logo_img = compressed;
         renderLogo();
-        setAdminNote("Logo da empresa atualizado e salvo.");
+        setAdminNote("Logo atualizado online para todos os acessos!");
       } catch (_) {
-        setAdminNote("Não foi possível carregar o logo. Tente outra imagem.", true);
+        setAdminNote("Não foi possível carregar o logo.", true);
       }
     });
 
-    document.getElementById("btnResetLogo").addEventListener("click", () => {
-      state.logoUrl = "";
-      try { window.localStorage.removeItem("td_logo_img"); } catch (_) {}
-      delete memStore["td_logo_img"];
+    document.getElementById("btnResetLogo").addEventListener("click", async () => {
+      state.config.logo_img = "";
       document.getElementById("logoFileInput").value = "";
       renderLogo();
-      setAdminNote("Logo restaurado para o padrão TD Multimarcas.");
+      if (state.sb) {
+        await state.sb.from("config_sorteio").update({
+          logo_img: "",
+          atualizado_em: new Date().toISOString()
+        }).eq("id", 1);
+      }
+      setAdminNote("Logo restaurado para o padrão online.");
     });
 
     document.getElementById("btnAdminToggle").addEventListener("click", () => {
@@ -630,20 +597,21 @@
       const nome = document.getElementById("buyerName").value.trim();
       const telefone = document.getElementById("buyerPhone").value.trim();
       if (!state.selected.length) return alert("Selecione pelo menos um número livre.");
-      if (!nome || !telefone) return alert("Preencha seu nome e WhatsApp.");
+      if (!nome || !telefone) return alert("Preencha o seu nome e WhatsApp.");
+      if (!state.sb) return alert("Sistema offline no momento. Recarregue a página e tente novamente.");
+
+      const { data: atuais } = await state.sb.from("cotas_sorteio").select("numero,status").in("numero", state.selected);
+      const indisponiveis = (atuais || []).filter(c => c.status !== "livre").map(c => c.numero);
+      if (indisponiveis.length) {
+        await pullFromSupabase();
+        return alert(`Os números ${indisponiveis.join(", ")} acabaram de ser reservados por outra pessoa. Escolha outros números.`);
+      }
 
       for (const num of state.selected) {
-        const item = state.cotas.find(c => c.numero === num);
-        if (item) {
-          item.status = "reservado";
-          item.nome = nome;
-          item.telefone = telefone;
-          if (state.sb) {
-            await state.sb.from("cotas_sorteio").upsert({
-              numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
-            });
-          }
-        }
+        const { error } = await state.sb.from("cotas_sorteio").upsert({
+          numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
+        });
+        if (error) return alert("Erro ao registar reserva online: " + error.message);
       }
 
       const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
@@ -653,50 +621,36 @@
       );
       const zap = (state.config.whatsapp || "5511999999999").replace(/\D/g, "");
       state.selected = [];
-      renderAll();
+      await pullFromSupabase();
       window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
     });
 
-    document.getElementById("btnSaveSupabase").addEventListener("click", async () => {
-      safeSet("td_sb_url", document.getElementById("sbUrl").value.trim());
-      safeSet("td_sb_key", document.getElementById("sbKey").value.trim());
-      await connectSupabase();
-    });
-
     document.getElementById("btnSaveConfig").addEventListener("click", async () => {
+      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
       const novoPin = (document.getElementById("cfgPin").value || "").trim() || (state.config.admin_pin || "1234");
-      state.config.valor_cota = Number(document.getElementById("cfgValor").value || 10);
-      state.config.data_sorteio = (document.getElementById("cfgData").value || "").trim() || "SÁB • 20H";
-      state.config.total_numeros = Number(document.getElementById("cfgTotal").value || 50);
-      state.config.chave_pix = (document.getElementById("cfgPix").value || "").trim();
-      state.config.whatsapp = (document.getElementById("cfgZap").value || "").trim();
-      state.config.admin_pin = novoPin;
-      safeSet("td_admin_pin", novoPin);
+      const payload = {
+        id: 1,
+        valor_cota: Number(document.getElementById("cfgValor").value || 10),
+        data_sorteio: (document.getElementById("cfgData").value || "").trim() || "SÁB • 20H",
+        total_numeros: Number(document.getElementById("cfgTotal").value || 50),
+        chave_pix: (document.getElementById("cfgPix").value || "").trim(),
+        whatsapp: (document.getElementById("cfgZap").value || "").trim(),
+        admin_pin: novoPin,
+        atualizado_em: new Date().toISOString()
+      };
 
-      renderAll();
-
-      if (state.sb) {
-        const { error } = await state.sb.from("config_sorteio").upsert({
-          id: 1,
-          valor_cota: state.config.valor_cota,
-          data_sorteio: state.config.data_sorteio,
-          total_numeros: state.config.total_numeros,
-          chave_pix: state.config.chave_pix,
-          whatsapp: state.config.whatsapp,
-          admin_pin: state.config.admin_pin,
-          atualizado_em: new Date().toISOString()
-        });
-        if (error) {
-          setAdminNote("Salvo localmente, mas erro no Supabase: " + error.message, true);
-          return;
-        }
-        setAdminNote("Configurações e PIN salvos localmente e no Supabase.");
-      } else {
-        setAdminNote("Configurações e PIN salvos localmente (Supabase ainda não conectado).");
+      const { error } = await state.sb.from("config_sorteio").upsert(payload);
+      if (error) {
+        setAdminNote("Erro ao guardar no Supabase: " + error.message, true);
+        return;
       }
+      state.config = { ...state.config, ...payload };
+      renderAll();
+      setAdminNote("Configurações e PIN guardados 100% online!");
     });
 
     document.getElementById("btnUpdateCota").addEventListener("click", async () => {
+      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
       const numero = Number(document.getElementById("admNum").value);
       const nome = (document.getElementById("admNome").value || "").trim();
       const telefone = (document.getElementById("admFone").value || "").trim();
@@ -704,77 +658,56 @@
       const item = state.cotas.find(c => c.numero === numero);
       if (!item) return setAdminNote("Número de cota inválido.", true);
 
-      item.status = status;
-      item.nome = status === "livre" ? "" : nome;
-      item.telefone = status === "livre" ? "" : telefone;
-      renderAll();
-
-      if (state.sb) {
-        const { error } = await state.sb.from("cotas_sorteio").upsert({
-          numero,
-          status: item.status,
-          nome: item.nome,
-          telefone: item.telefone,
-          atualizado_em: new Date().toISOString()
-        });
-        if (error) {
-          setAdminNote(`Cota #${numero} atualizada localmente, mas erro no Supabase: ${error.message}`, true);
-          return;
-        }
+      const { error } = await state.sb.from("cotas_sorteio").upsert({
+        numero,
+        status,
+        nome: status === "livre" ? "" : nome,
+        telefone: status === "livre" ? "" : telefone,
+        atualizado_em: new Date().toISOString()
+      });
+      if (error) {
+        setAdminNote("Erro ao atualizar cota online: " + error.message, true);
+        return;
       }
-      setAdminNote(`Cota #${numero} atualizada para ${status}.`);
+      await pullFromSupabase();
+      setAdminNote(`Cota #${numero} atualizada online para ${status}.`);
     });
 
     document.getElementById("btnSortear").addEventListener("click", async () => {
+      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
       const pagos = state.cotas.filter(c => c.status === "pago");
       if (!pagos.length) return setAdminNote("Não há cotas marcadas como PAGO para sortear.", true);
       const sorteado = pagos[Math.floor(Math.random() * pagos.length)];
-      state.config.ganhador_atual = {
+      const ganhador = {
         numero: sorteado.numero,
         nome: sorteado.nome,
         telefone: sorteado.telefone,
         data: new Date().toISOString()
       };
-      renderAll();
-      if (state.sb) {
-        const { error } = await state.sb.from("config_sorteio").update({
-          ganhador_atual: state.config.ganhador_atual,
-          atualizado_em: new Date().toISOString()
-        }).eq("id", 1);
-        if (error) {
-          setAdminNote("Ganhador sorteado localmente, mas erro no Supabase: " + error.message, true);
-          return;
-        }
-      }
-      setAdminNote(`Ganhador sorteado: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
+      const { error } = await state.sb.from("config_sorteio").update({
+        ganhador_atual: ganhador,
+        atualizado_em: new Date().toISOString()
+      }).eq("id", 1);
+      if (error) return setAdminNote("Erro ao gravar ganhador online: " + error.message, true);
+      await pullFromSupabase();
+      setAdminNote(`Ganhador sorteado online: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
     });
 
     document.getElementById("btnResetCotas").addEventListener("click", async () => {
-      if (!confirm("Deseja realmente zerar todas as cotas para LIVRE?")) return;
-      state.cotas.forEach(c => { c.status = "livre"; c.nome = ""; c.telefone = ""; });
-      state.config.ganhador_atual = null;
-      renderAll();
-      if (state.sb) {
-        const { error } = await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
-        await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
-        if (error) {
-          setAdminNote("Cotas zeradas localmente, mas erro no Supabase: " + error.message, true);
-          return;
-        }
-      }
-      setAdminNote("Todas as cotas foram zeradas para LIVRE.");
+      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!confirm("Deseja realmente zerar todas as cotas online para LIVRE?")) return;
+      const { error } = await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
+      await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
+      if (error) return setAdminNote("Erro ao zerar cotas online: " + error.message, true);
+      await pullFromSupabase();
+      setAdminNote("Todas as cotas foram zeradas online para LIVRE.");
     });
 
-    try {
-      renderLogo();
-      initLocalCotas();
-      renderJerseys();
-      renderAll();
-      connectSupabase();
-    } catch (err) {
-      console.error(err);
-      document.body.insertAdjacentHTML("beforeend", `<pre style="color:#f87171;padding:16px;">Erro ao iniciar: ${err.message}</pre>`);
-    }
+    renderLogo();
+    initLocalCotas();
+    renderJerseys();
+    renderAll();
+    connectSupabase();
   </script>
 </body>
 </html>
