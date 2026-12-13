@@ -135,9 +135,70 @@
     .auth-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .auth-msg { font-size: 12px; color: #fbbf24; margin-top: 4px; }
     .status-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* Tela de celebração do vencedor com fogos */
+    .winner-stage-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at top, rgba(212, 175, 55, 0.22), rgba(7, 10, 16, 0.96) 65%);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      overflow: hidden;
+    }
+    #fireworksCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+    }
+    .winner-stage-card {
+      position: relative; z-index: 2; max-width: 560px; width: 100%;
+      background: linear-gradient(155deg, #161d2b, #0f141e);
+      border: 2px solid var(--gold-2); border-radius: 24px; padding: 28px 22px;
+      text-align: center; box-shadow: 0 0 50px rgba(212, 175, 55, 0.35);
+      animation: popInStage 0.36s cubic-bezier(0.2, 1.35, 0.4, 1);
+    }
+    @keyframes popInStage {
+      0% { transform: scale(0.65); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .winner-pop-tag {
+      display: inline-block; background: linear-gradient(135deg, var(--gold), var(--gold-2));
+      color: #0b0e14; font-weight: 900; font-size: 13px; padding: 6px 14px;
+      border-radius: 999px; letter-spacing: 0.8px; margin-bottom: 14px;
+    }
+    .winner-number-big {
+      font-size: 58px; font-weight: 900; color: var(--gold-2); line-height: 1.05;
+      text-shadow: 0 0 28px rgba(240, 210, 110, 0.45); margin: 8px 0;
+    }
+    .winner-name-big {
+      font-size: 28px; font-weight: 900; color: #4ade80; margin: 8px 0 6px;
+      word-break: break-word;
+    }
+    .winner-phone-sub {
+      font-size: 15px; color: var(--muted); margin-bottom: 16px;
+    }
+    .winner-manto-pill {
+      background: rgba(212, 175, 55, 0.14); border: 1px solid var(--gold);
+      color: var(--gold-2); font-weight: 800; font-size: 14px; padding: 10px 14px;
+      border-radius: 12px; margin-bottom: 20px;
+    }
   </style>
 </head>
 <body>
+  <div id="winnerStageOverlay" class="winner-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Vencedor do Sorteio">
+    <canvas id="fireworksCanvas"></canvas>
+    <div class="winner-stage-card">
+      <div class="winner-pop-tag">🎆 POUP PAP! TEMOS UM VENCEDOR! 🎆</div>
+      <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Cota Sorteada</div>
+      <div id="stageWinnerNumber" class="winner-number-big">#00</div>
+      <div id="stageWinnerName" class="winner-name-big">Vencedor</div>
+      <div id="stageWinnerPhone" class="winner-phone-sub"></div>
+      <div class="winner-manto-pill">🏆 O GANHADOR ESCOLHE SEU MANTO! 🍀 PARABÉNS!</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnReplayFireworks" type="button" class="gold">🎆 Soltar Fogos de Novo</button>
+        <button id="btnCloseWinnerStage" type="button" class="green">Voltar ao Sorteio</button>
+      </div>
+    </div>
+  </div>
+
   <div class="container">
     <header class="topbar">
       <div class="brand">
@@ -260,6 +321,95 @@
       if (!el) return;
       el.textContent = msg;
       el.style.color = isError ? "#f87171" : "#4ade80";
+    }
+
+    // Efeito visual de fogos estourando na tela do vencedor
+    let fwAnimId = null;
+    let fwParticles = [];
+    function triggerFireworksBurst() {
+      const canvas = document.getElementById("fireworksCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const palette = ["#f0d26e", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
+      const burstCenters = [
+        { x: canvas.width * 0.25, y: canvas.height * 0.28 },
+        { x: canvas.width * 0.5,  y: canvas.height * 0.22 },
+        { x: canvas.width * 0.75, y: canvas.height * 0.28 },
+        { x: canvas.width * 0.35, y: canvas.height * 0.45 },
+        { x: canvas.width * 0.65, y: canvas.height * 0.45 }
+      ];
+
+      burstCenters.forEach((center, bIdx) => {
+        setTimeout(() => {
+          for (let i = 0; i < 42; i++) {
+            const angle = (Math.PI * 2 * i) / 42 + (Math.random() * 0.15);
+            const speed = 2.4 + Math.random() * 5.2;
+            fwParticles.push({
+              x: center.x,
+              y: center.y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.2,
+              alpha: 1,
+              size: 2.5 + Math.random() * 3.2,
+              color: palette[(i + bIdx) % palette.length],
+              gravity: 0.085
+            });
+          }
+        }, bIdx * 160);
+      });
+
+      if (fwAnimId) cancelAnimationFrame(fwAnimId);
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fwParticles = fwParticles.filter(p => p.alpha > 0.02);
+        for (const p of fwParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= 0.985;
+          p.alpha -= 0.015;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (fwParticles.length > 0) {
+          fwAnimId = requestAnimationFrame(loop);
+        } else {
+          fwAnimId = null;
+        }
+      }
+      loop();
+    }
+
+    function openWinnerCelebrationStage(ganhador) {
+      if (!ganhador || !ganhador.numero) return;
+      const overlay = document.getElementById("winnerStageOverlay");
+      document.getElementById("stageWinnerNumber").textContent = `#${String(ganhador.numero).padStart(2, "0")}`;
+      document.getElementById("stageWinnerName").textContent = ganhador.nome || "Vencedor";
+      const parsedFone = parseStrict55Phone(ganhador.telefone);
+      const foneTexto = parsedFone.isValid ? formatStrict55Display(parsedFone.digits) : (ganhador.telefone || "");
+      document.getElementById("stageWinnerPhone").textContent = foneTexto ? `WhatsApp: ${foneTexto}` : "";
+      overlay.classList.remove("hidden");
+      triggerFireworksBurst();
+      setTimeout(() => {
+        if (!overlay.classList.contains("hidden")) triggerFireworksBurst();
+      }, 850);
+    }
+
+    function closeWinnerCelebrationStage() {
+      document.getElementById("winnerStageOverlay").classList.add("hidden");
+      if (fwAnimId) {
+        cancelAnimationFrame(fwAnimId);
+        fwAnimId = null;
+      }
+      fwParticles = [];
     }
 
     // Exige estritamente 55 + DDD (2 dígitos) + número (8 ou 9 dígitos) => 12 ou 13 dígitos
@@ -898,6 +1048,13 @@
       }
     }
 
+    document.getElementById("btnReplayFireworks").addEventListener("click", () => {
+      triggerFireworksBurst();
+    });
+    document.getElementById("btnCloseWinnerStage").addEventListener("click", () => {
+      closeWinnerCelebrationStage();
+    });
+
     document.getElementById("admNum").addEventListener("input", () => {
       const num = Number(document.getElementById("admNum").value);
       const cota = state.cotas.find(x => x.numero === num);
@@ -1125,7 +1282,7 @@
         numero,
         status,
         nome: status === "livre" ? "" : nomeFinal,
-        telefone: foneFinal,
+        telefone: status === "livre" ? "" : foneFinal,
         atualizado_em: status === "livre" ? new Date().toISOString() : preservedTs
       });
       if (error) {
@@ -1168,6 +1325,7 @@
       if (error) return setAdminNote("Erro ao gravar ganhador online: " + error.message, true);
       await pullFromSupabase();
       setAdminNote(`Ganhador sorteado online: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
+      openWinnerCelebrationStage(ganhador);
     });
 
     document.getElementById("btnResetCotas").addEventListener("click", async () => {
