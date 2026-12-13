@@ -272,6 +272,12 @@
       return digits;
     }
 
+    function formatPixWithBank(rawPix) {
+      const clean = String(rawPix || "").trim() || "(11) 95148-8495";
+      if (clean.toLowerCase().includes("nu bank")) return clean;
+      return `${clean} (Nu Bank - Bianca Caroline)`;
+    }
+
     function buildConclusionCode(numeros, nome, statusLabel) {
       const numsPart = Array.isArray(numeros) ? numeros.join("-") : String(numeros || "00");
       const cleanNome = String(nome || "TD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "TD";
@@ -337,7 +343,7 @@
         ctx.fillText(`Participante: ${dados.nome}`, 52, 196);
         ctx.fillText(`WhatsApp: ${dados.telefone}`, 52, 234);
         ctx.fillText(`Números Reservados: ${dados.numeros}`, 52, 272);
-        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}  |  Chave PIX: ${dados.pix}`, 52, 310);
+        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}`, 52, 310);
 
         ctx.fillStyle = "#1a2130";
         ctx.fillRect(52, 336, canvas.width - 104, 54);
@@ -412,7 +418,7 @@
         valor_cota: 10,
         data_sorteio: "SÁB • 20H",
         total_numeros: 50,
-        chave_pix: "11.95148-8495",
+        chave_pix: "(11) 95148-8495",
         whatsapp: "5511951488495",
         admin_pin: "1234",
         ganhador_atual: null,
@@ -836,13 +842,14 @@
 
       const valorTotal = (numsReservados.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
       const numsFormatados = numsReservados.map(n => String(n).padStart(2, "0")).join(", ");
+      const pixFormatado = formatPixWithBank(state.config.chave_pix);
 
       state.lastReceipt = {
         nome,
         telefone,
         numeros: numsFormatados,
         valorTotal,
-        pix: state.config.chave_pix || "11.95148-8495",
+        pix: pixFormatado,
         codigo: codigoConclusao
       };
 
@@ -859,7 +866,7 @@
         </div>
         Código de conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
         Participante: <strong>${nome}</strong> (${telefone})<br />
-        Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong> • Chave PIX: <strong>${state.config.chave_pix}</strong><br />
+        Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong> • Chave PIX: <strong>${pixFormatado}</strong><br />
         <strong>Aguardando comprovante de pagamento, para confirmação de reserva.</strong>
         <div style="margin-top:10px;">
           <button id="btnDownloadReceiptCard" type="button" class="gold" style="padding:8px 12px;font-size:12px;">📥 Baixar Cartão do Comprovante (com Logo)</button>
@@ -880,7 +887,7 @@
         `📱 *WhatsApp:* ${telefone}\n` +
         `🎟️ *Números Reservados:* ${numsFormatados}\n` +
         `💰 *Valor Total:* R$ ${valorTotal}\n` +
-        `🔑 *Chave PIX:* ${state.config.chave_pix}\n` +
+        `🔑 *Chave PIX:* ${pixFormatado}\n` +
         `🔐 *Código de Conclusão:* \`${codigoConclusao}\`\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `🏆 *O ganhador escolhe seu manto!*\n\n` +
