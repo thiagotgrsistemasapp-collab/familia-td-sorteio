@@ -105,13 +105,27 @@
       border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 18px;
     }
     .receipt-box {
-      background: rgba(217, 119, 6, 0.14); border: 1px solid var(--amber);
-      border-radius: 12px; padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.5;
+      background: linear-gradient(135deg, rgba(26, 33, 48, 0.96), rgba(19, 24, 34, 0.98));
+      border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-top: 14px;
+      font-size: 13px; line-height: 1.6;
     }
+    .receipt-box.paid {
+      background: rgba(22, 163, 74, 0.16); border-color: var(--green);
+    }
+    .receipt-header {
+      display: flex; align-items: center; gap: 12px; padding-bottom: 10px;
+      margin-bottom: 10px; border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    .receipt-logo {
+      width: 52px; height: 52px; border-radius: 12px; padding: 3px;
+      background: linear-gradient(145deg, #f5dc82, #b88b1e);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+    }
+    .receipt-logo img, .receipt-logo svg { width: 100%; height: 100%; object-fit: contain; border-radius: 9px; background: #fff; }
     .receipt-code {
-      display: inline-block; background: rgba(0,0,0,0.35); border: 1px solid var(--gold);
-      color: var(--gold-2); font-weight: 900; padding: 3px 8px; border-radius: 6px; margin: 4px 0;
-      letter-spacing: 0.5px;
+      display: inline-block; background: rgba(0,0,0,0.4); border: 1px solid var(--gold);
+      color: var(--gold-2); font-weight: 900; padding: 3px 9px; border-radius: 6px; margin: 4px 0;
+      letter-spacing: 0.6px;
     }
     .auth-box {
       background: var(--card); border: 1px solid var(--gold); border-radius: 16px;
@@ -266,6 +280,90 @@
       return `TD-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
     }
 
+    function getDefaultLogoSvgString() {
+      return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="14" fill="#ffffff" />
+        <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
+        <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
+        <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
+        <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
+      </svg>`;
+    }
+
+    function getLogoHtml() {
+      if (state.config.logo_img) {
+        return `<img src="${state.config.logo_img}" alt="Logo Família TD Multimarcas" />`;
+      }
+      return getDefaultLogoSvgString();
+    }
+
+    function getLogoImageSrc() {
+      if (state.config.logo_img) return state.config.logo_img;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(getDefaultLogoSvgString());
+    }
+
+    function downloadReceiptCardImage(dados) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 900;
+      canvas.height = 520;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#0b0e14";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.fillStyle = "#131822";
+      ctx.fillRect(32, 32, canvas.width - 64, 118);
+
+      const logoImg = new Image();
+      logoImg.onload = () => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(52, 46, 90, 90);
+        ctx.drawImage(logoImg, 54, 48, 86, 86);
+
+        ctx.fillStyle = "#f0d26e";
+        ctx.font = "bold 28px Arial, sans-serif";
+        ctx.fillText("FAMÍLIA TD MULTIMARCAS", 162, 84);
+
+        ctx.fillStyle = "#9aa6bd";
+        ctx.font = "18px Arial, sans-serif";
+        ctx.fillText("COMPROVANTE OFICIAL DE RESERVA • SORTEIO DE CAMISAS", 162, 116);
+
+        ctx.fillStyle = "#f3f6fb";
+        ctx.font = "bold 22px Arial, sans-serif";
+        ctx.fillText(`Participante: ${dados.nome}`, 52, 196);
+        ctx.fillText(`WhatsApp: ${dados.telefone}`, 52, 234);
+        ctx.fillText(`Números Reservados: ${dados.numeros}`, 52, 272);
+        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}  |  Chave PIX: ${dados.pix}`, 52, 310);
+
+        ctx.fillStyle = "#1a2130";
+        ctx.fillRect(52, 336, canvas.width - 104, 54);
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(52, 336, canvas.width - 104, 54);
+        ctx.fillStyle = "#f0d26e";
+        ctx.font = "bold 22px monospace";
+        ctx.fillText(`CÓDIGO DE CONCLUSÃO: ${dados.codigo}`, 72, 370);
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 18px Arial, sans-serif";
+        ctx.fillText("Status: Aguardando os administradores conferirem o pagamento.", 52, 428);
+
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "bold 20px Arial, sans-serif";
+        ctx.fillText("🏆 O ganhador escolhe seu manto! 🍀 Boa sorte!", 52, 468);
+
+        const link = document.createElement("a");
+        link.download = `comprovante-${dados.codigo}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      };
+      logoImg.src = getLogoImageSrc();
+    }
+
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
         <rect width="400" height="240" fill="#121722"/>
@@ -324,6 +422,7 @@
       cotas: [],
       fotos: CAMISAS_PADRAO.map(x => ({ ...x })),
       selected: [],
+      lastReceipt: null,
       isAdmin: false,
       sb: null
     };
@@ -340,38 +439,64 @@
       if (!preview) return;
       if (statusAtual === "livre" && !cota.nome && !cota.telefone) {
         preview.classList.add("hidden");
+        preview.classList.remove("paid");
         preview.innerHTML = "";
         return;
       }
+
+      const numFormatado = String(cota.numero).padStart(2, "0");
+      const nomeExibir = cota.nome || "Não informado";
+      const foneExibir = cota.telefone || "Não informado";
       const codigo = buildConclusionCode([cota.numero], cota.nome, statusAtual);
-      const statusTexto = statusAtual === "pago"
-        ? "PAGO (confirmado)"
-        : statusAtual === "reservado"
-          ? "RESERVADO (aguardando os administradores conferirem o pagamento)"
-          : "LIVRE (vago)";
+
       preview.classList.remove("hidden");
-      preview.innerHTML = `
-        <strong>Cota #${String(cota.numero).padStart(2, "0")} • Status: ${statusTexto}</strong><br />
-        Comprador: <strong>${cota.nome || "Não informado"}</strong> | WhatsApp: <strong>${cota.telefone || "Não informado"}</strong><br />
-        Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
-        <span style="color:var(--gold-2);">🍀 Boa sorte!</span> — Aguardando os administradores conferirem o pagamento.
-      `;
+
+      if (statusAtual === "pago") {
+        preview.classList.add("paid");
+        const zapBuyer = normalizeWhatsAppBR(cota.telefone);
+        const msgConfirmacao = encodeURIComponent(
+          `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
+          `Olá, *${nomeExibir}*! Sua participação no sorteio oficial foi validada pelos administradores.\n\n` +
+          `🎟️ *Cota Confirmada:* #${numFormatado}\n` +
+          `🔐 *Código de Conclusão:* \`${codigo}\`\n` +
+          `🏆 *Premiação:* O ganhador escolhe seu manto!\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `🍀 *Boa sorte no sorteio!*`
+        );
+        const btnZap = cota.telefone
+          ? `<div style="margin-top:8px;"><a href="https://wa.me/${zapBuyer}?text=${msgConfirmacao}" target="_blank" rel="noopener" style="display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:12px;">📲 Enviar Confirmação Oficial e Boa Sorte no WhatsApp</a></div>`
+          : "";
+
+        preview.innerHTML = `
+          <strong style="color:#4ade80;">✅ Cota #${numFormatado} • Status: PAGO (Pagamento Confirmado!)</strong><br />
+          Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
+          Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
+          <span style="color:#4ade80;font-weight:700;">🍀 Pagamento conferido com sucesso! Boa sorte no sorteio — o ganhador escolhe seu manto!</span>
+          ${btnZap}
+        `;
+      } else if (statusAtual === "reservado") {
+        preview.classList.remove("paid");
+        preview.innerHTML = `
+          <strong style="color:#fbbf24;">⏳ Cota #${numFormatado} • Status: RESERVADO</strong><br />
+          Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
+          Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
+          <span style="color:var(--gold-2);">🍀 Boa sorte!</span> — Aguardando os administradores conferirem o pagamento.
+        `;
+      } else {
+        preview.classList.remove("paid");
+        preview.innerHTML = `
+          <strong>Cota #${numFormatado} • Status: LIVRE (vago)</strong><br />
+          Ao clicar em "Atualizar Cota Online", esta cota ficará livre novamente para outros participantes.
+        `;
+      }
     }
 
     function renderLogo() {
       const box = document.getElementById("brandLogoBox");
       if (!box) return;
-      if (state.config.logo_img) {
-        box.innerHTML = `<img src="${state.config.logo_img}" alt="Logo Família TD Multimarcas" />`;
-      } else {
-        box.innerHTML = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <rect width="100" height="100" rx="14" fill="#ffffff" />
-          <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
-          <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
-          <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
-          <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
-        </svg>`;
-      }
+      box.innerHTML = getLogoHtml();
     }
 
     function initLocalCotas() {
@@ -710,21 +835,57 @@
       }
 
       const valorTotal = (numsReservados.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const numsFormatados = numsReservados.map(n => String(n).padStart(2, "0")).join(", ");
+
+      state.lastReceipt = {
+        nome,
+        telefone,
+        numeros: numsFormatados,
+        valorTotal,
+        pix: state.config.chave_pix || "-",
+        codigo: codigoConclusao
+      };
+
       const receiptBox = document.getElementById("buyerReceiptBox");
       receiptBox.classList.remove("hidden");
+      receiptBox.classList.remove("paid");
       receiptBox.innerHTML = `
-        <strong>Reserva Registrada!</strong><br />
+        <div class="receipt-header">
+          <div class="receipt-logo">${getLogoHtml()}</div>
+          <div>
+            <strong style="color:var(--gold-2);font-size:15px;">FAMÍLIA TD MULTIMARCAS • RESERVA REGISTRADA</strong><br />
+            <span style="font-size:12px;color:var(--muted);">Comprovante oficial de reserva • O ganhador escolhe seu manto</span>
+          </div>
+        </div>
         Código de conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
-        Números: <strong>${numsReservados.join(", ")}</strong> • Total: <strong>R$ ${valorTotal}</strong><br />
-        <strong>Aguardando os administradores conferirem o pagamento.</strong> Envie o comprovante no WhatsApp para confirmar. 🍀 <strong>Boa sorte!</strong> O ganhador escolhe seu manto.
+        Participante: <strong>${nome}</strong> (${telefone})<br />
+        Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong> • PIX: <strong>${state.config.chave_pix}</strong><br />
+        <strong>Status:</strong> Aguardando os administradores conferirem o pagamento. Envie o comprovante no WhatsApp para confirmar. 🍀 <strong>Boa sorte!</strong>
+        <div style="margin-top:10px;">
+          <button id="btnDownloadReceiptCard" type="button" class="gold" style="padding:8px 12px;font-size:12px;">📥 Baixar Cartão do Comprovante (com Logo)</button>
+        </div>
       `;
 
+      const btnDown = document.getElementById("btnDownloadReceiptCard");
+      if (btnDown) {
+        btnDown.addEventListener("click", () => downloadReceiptCardImage(state.lastReceipt));
+      }
+
       const msg = encodeURIComponent(
-        `Olá Família TD Multimarcas! Reservei os números: ${numsReservados.join(", ")}\n` +
-        `Código de conclusão: ${codigoConclusao}\n` +
-        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}\n` +
-        `O ganhador escolhe seu manto.\n` +
-        `Aguardando os administradores conferirem o pagamento — vou enviar o comprovante aqui. Boa sorte!`
+        `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+        `_Sorteio Oficial de Camisas_\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `📋 *COMPROVANTE DE RESERVA*\n\n` +
+        `👤 *Participante:* ${nome}\n` +
+        `📱 *WhatsApp:* ${telefone}\n` +
+        `🎟️ *Números Reservados:* ${numsFormatados}\n` +
+        `💰 *Valor Total:* R$ ${valorTotal}\n` +
+        `🔑 *Chave PIX:* ${state.config.chave_pix}\n` +
+        `🔐 *Código de Conclusão:* \`${codigoConclusao}\`\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `🏆 *O ganhador escolhe seu manto!*\n` +
+        `⏳ _Status: Aguardando os administradores conferirem o pagamento._\n\n` +
+        `📎 *Segue em anexo o comprovante de pagamento para validação.* 🍀 *Boa sorte!*`
       );
       const zap = normalizeWhatsAppBR(state.config.whatsapp || "5511951488495");
       state.selected = [];
@@ -785,7 +946,11 @@
       const atualizada = state.cotas.find(c => c.numero === numero) || { numero, status, nome: nomeFinal, telefone: foneFinal };
       loadCotaIntoAdminFields(atualizada, status);
       const cod = buildConclusionCode([numero], atualizada.nome, status);
-      setAdminNote(`Cota #${numero} atualizada para ${status} • Código: ${cod}`);
+      if (status === "pago") {
+        setAdminNote(`✅ Cota #${numero} confirmada como PAGO! Código: ${cod} • Boa sorte!`);
+      } else {
+        setAdminNote(`Cota #${numero} atualizada para ${status} • Código: ${cod}`);
+      }
     });
 
     document.getElementById("btnSortear").addEventListener("click", async () => {
