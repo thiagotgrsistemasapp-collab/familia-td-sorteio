@@ -172,7 +172,7 @@
       <div class="card"><div class="label">Valor da Cota</div><div class="val" id="valCota">R$ 10,00</div></div>
       <div class="card"><div class="label">Data / Horário</div><div class="val" id="valData">SÁB • 20H</div></div>
       <div class="card"><div class="label">Cotas Disponíveis</div><div class="val" id="valDisponiveis">0 / 50</div></div>
-      <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">(11) 99999-9999</div></div>
+      <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">11.95148-8495</div></div>
     </section>
 
     <div class="manto-banner">🏆 O GANHADOR ESCOLHE SEU MANTO 🏆</div>
@@ -191,7 +191,7 @@
         <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
-      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação do pagamento.</p>
+      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação da reserva. Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)</p>
       <div id="buyerReceiptBox" class="receipt-box hidden"></div>
     </section>
 
@@ -305,7 +305,7 @@
     function downloadReceiptCardImage(dados) {
       const canvas = document.createElement("canvas");
       canvas.width = 900;
-      canvas.height = 520;
+      canvas.height = 540;
       const ctx = canvas.getContext("2d");
 
       ctx.fillStyle = "#0b0e14";
@@ -337,7 +337,7 @@
         ctx.fillText(`Participante: ${dados.nome}`, 52, 196);
         ctx.fillText(`WhatsApp: ${dados.telefone}`, 52, 234);
         ctx.fillText(`Números Reservados: ${dados.numeros}`, 52, 272);
-        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}  |  Chave PIX: ${dados.pix}`, 52, 310);
+        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}`, 52, 310);
 
         ctx.fillStyle = "#1a2130";
         ctx.fillRect(52, 336, canvas.width - 104, 54);
@@ -349,12 +349,16 @@
         ctx.fillText(`CÓDIGO DE CONCLUSÃO: ${dados.codigo}`, 72, 370);
 
         ctx.fillStyle = "#fbbf24";
-        ctx.font = "bold 18px Arial, sans-serif";
-        ctx.fillText("Status: Aguardando os administradores conferirem o pagamento.", 52, 428);
+        ctx.font = "bold 17px Arial, sans-serif";
+        ctx.fillText("Aguardando comprovante de pagamento, para confirmação da reserva.", 52, 424);
+
+        ctx.fillStyle = "#f3f6fb";
+        ctx.font = "bold 17px Arial, sans-serif";
+        ctx.fillText("Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)", 52, 456);
 
         ctx.fillStyle = "#4ade80";
-        ctx.font = "bold 20px Arial, sans-serif";
-        ctx.fillText("🏆 O ganhador escolhe seu manto! 🍀 Boa sorte!", 52, 468);
+        ctx.font = "bold 19px Arial, sans-serif";
+        ctx.fillText("🏆 O ganhador escolhe seu manto!", 52, 492);
 
         const link = document.createElement("a");
         link.download = `comprovante-${dados.codigo}.png`;
@@ -412,7 +416,7 @@
         valor_cota: 10,
         data_sorteio: "SÁB • 20H",
         total_numeros: 50,
-        chave_pix: "(11) 99999-9999",
+        chave_pix: "11.95148-8495",
         whatsapp: "5511951488495",
         admin_pin: "1234",
         ganhador_atual: null,
@@ -482,7 +486,7 @@
           <strong style="color:#fbbf24;">⏳ Cota #${numFormatado} • Status: RESERVADO</strong><br />
           Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
           Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
-          <span style="color:var(--gold-2);">🍀 Boa sorte!</span> — Aguardando os administradores conferirem o pagamento.
+          Aguardando comprovante de pagamento, para confirmação da reserva. Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)
         `;
       } else {
         preview.classList.remove("paid");
@@ -647,7 +651,7 @@
       document.getElementById("valCota").textContent = `R$ ${Number(state.config.valor_cota || 0).toFixed(2).replace(".", ",")}`;
       document.getElementById("valData").textContent = state.config.data_sorteio || "SÁB • 20H";
       document.getElementById("valDisponiveis").textContent = `${livres} / ${total}`;
-      document.getElementById("valPix").textContent = state.config.chave_pix || "-";
+      document.getElementById("valPix").textContent = state.config.chave_pix || "11.95148-8495";
 
       const winEl = document.getElementById("winnerBanner");
       if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
@@ -694,8 +698,8 @@
 
       const totalSel = state.selected.length * Number(state.config.valor_cota || 0);
       document.getElementById("selectedSummary").textContent = state.selected.length
-        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")} • O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação.`
-        : "Nenhum número selecionado. O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação do pagamento.";
+        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")} • O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação da reserva. Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)`
+        : "Nenhum número selecionado. O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação da reserva. Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)";
     }
 
     function openAdminPanel() {
@@ -842,7 +846,7 @@
         telefone,
         numeros: numsFormatados,
         valorTotal,
-        pix: state.config.chave_pix || "-",
+        pix: "11.95148-8495 (Nu Bank - Bianca Caroline)",
         codigo: codigoConclusao
       };
 
@@ -859,8 +863,9 @@
         </div>
         Código de conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
         Participante: <strong>${nome}</strong> (${telefone})<br />
-        Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong> • PIX: <strong>${state.config.chave_pix}</strong><br />
-        <strong>Status:</strong> Aguardando os administradores conferirem o pagamento. Envie o comprovante no WhatsApp para confirmar. 🍀 <strong>Boa sorte!</strong>
+        Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong><br />
+        <strong>Aguardando comprovante de pagamento, para confirmação da reserva.</strong><br />
+        <strong>Segue Chave Pix:</strong> 11.95148-8495 (Nu Bank - Bianca Caroline)
         <div style="margin-top:10px;">
           <button id="btnDownloadReceiptCard" type="button" class="gold" style="padding:8px 12px;font-size:12px;">📥 Baixar Cartão do Comprovante (com Logo)</button>
         </div>
@@ -885,7 +890,7 @@
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `🏆 *O ganhador escolhe seu manto!*\n` +
         `⏳ _Status: Aguardando os administradores conferirem o pagamento._\n\n` +
-        `📎 *Segue em anexo o comprovante de pagamento para validação.* 🍀 *Boa sorte!*`
+        `Aguardando comprovante de pagamento, para confirmação da reserva. Segue Chave Pix: 11.95148-8495 (Nu Bank - Bianca Caroline)`
       );
       const zap = normalizeWhatsAppBR(state.config.whatsapp || "5511951488495");
       state.selected = [];
