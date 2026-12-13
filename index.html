@@ -60,6 +60,12 @@
     }
     .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
     .card .val { font-size: 22px; font-weight: 800; color: var(--gold-2); margin-top: 6px; }
+    .manto-banner {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(26, 33, 48, 0.95));
+      border: 1px solid var(--gold); border-radius: 12px; padding: 12px 16px;
+      margin-bottom: 12px; text-align: center; font-weight: 900; font-size: 15px;
+      letter-spacing: 0.6px; color: var(--gold-2);
+    }
     .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .jersey-card {
       background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; overflow: hidden;
@@ -115,7 +121,7 @@
         <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas"></div>
         <div>
           <h1>FAMÍLIA TD MULTIMARCAS</h1>
-          <p id="subtituloSorteio">Sorteio Oficial de Camisas • Reserva Rápida via WhatsApp</p>
+          <p id="subtituloSorteio">Sorteio Oficial de Camisas • O ganhador escolhe seu manto</p>
         </div>
       </div>
       <div class="actions">
@@ -146,14 +152,15 @@
       <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">(11) 99999-9999</div></div>
     </section>
 
+    <div class="manto-banner">🏆 O GANHADOR ESCOLHE SEU MANTO 🏆</div>
     <section class="jerseys" id="jerseysGrid"></section>
 
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha seus números</h2>
+      <h2>Escolha seus números • O ganhador escolhe seu manto</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
-        <span><i class="dot reservado"></i> Reservado</span>
-        <span><i class="dot pago"></i> Pago</span>
+        <span><i class="dot reservado"></i> Reservado (aguardando comprovante)</span>
+        <span><i class="dot pago"></i> Pago (confirmado pelo admin)</span>
       </div>
       <div id="cotasGrid" class="cotas-grid"></div>
       <div class="form-row">
@@ -161,7 +168,7 @@
         <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
-      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado.</p>
+      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação do pagamento.</p>
     </section>
 
     <section class="panel hidden" id="adminPanel">
@@ -187,7 +194,7 @@
         <input id="cfgData" type="text" placeholder="Data/Hora (ex: SÁB • 20H)" />
         <input id="cfgTotal" type="number" min="1" max="100" placeholder="Total de números (até 100)" />
         <input id="cfgPix" type="text" placeholder="Chave PIX" />
-        <input id="cfgZap" type="text" placeholder="WhatsApp vendas (5511...)" />
+        <input id="cfgZap" type="text" placeholder="WhatsApp vendas (ex: 11951488495)" />
         <input id="cfgPin" type="text" placeholder="Novo PIN Admin" />
       </div>
       <div class="actions" style="margin-bottom:6px;">
@@ -203,9 +210,9 @@
         <input id="admNome" type="text" placeholder="Nome do comprador" />
         <input id="admFone" type="tel" placeholder="Telefone do comprador" />
         <select id="admStatus">
-          <option value="livre">livre</option>
-          <option value="reservado">reservado</option>
-          <option value="pago">pago</option>
+          <option value="livre">livre (vago)</option>
+          <option value="reservado">reservado (aguardando comprovante)</option>
+          <option value="pago">pago (confirmado)</option>
         </select>
         <button id="btnUpdateCota" type="button" class="amber">Atualizar Cota Online</button>
       </div>
@@ -219,7 +226,6 @@
   </div>
 
   <script>
-    // Cole aqui o URL e a Publishable key completa (sem reticências) do projeto xmgvjblpcjlgrddkvapc
     const SUPABASE_URL_FIXA = "https://xmgvjblpcjlgrddkvapc.supabase.co";
     const SUPABASE_KEY_FIXA = "sb_publishable_qdmZ4RUqupFu5GsoB2yLZg_PYp5uBMq";
 
@@ -229,6 +235,16 @@
       if (!el) return;
       el.textContent = msg;
       el.style.color = isError ? "#f87171" : "#4ade80";
+    }
+
+    function normalizeWhatsAppBR(rawValue) {
+      let digits = String(rawValue || "").replace(/\D/g, "");
+      if (!digits) return "5511999999999";
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      return digits;
     }
 
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
@@ -280,7 +296,7 @@
         data_sorteio: "SÁB • 20H",
         total_numeros: 50,
         chave_pix: "(11) 99999-9999",
-        whatsapp: "5511999999999",
+        whatsapp: "5511951488495",
         admin_pin: "1234",
         ganhador_atual: null,
         logo_img: "",
@@ -463,7 +479,7 @@
       if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
         const g = state.config.ganhador_atual;
         winEl.classList.remove("hidden");
-        winEl.innerHTML = `<strong>🏆 Ganhador Atual:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"})`;
+        winEl.innerHTML = `<strong>🏆 Ganhador Atual:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"}) • O ganhador escolhe seu manto`;
       } else {
         winEl.classList.add("hidden");
       }
@@ -507,8 +523,8 @@
 
       const totalSel = state.selected.length * Number(state.config.valor_cota || 0);
       document.getElementById("selectedSummary").textContent = state.selected.length
-        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")}`
-        : "Nenhum número selecionado.";
+        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")} • O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação.`
+        : "Nenhum número selecionado. O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação do pagamento.";
     }
 
     function openAdminPanel() {
@@ -625,10 +641,12 @@
 
       const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
       const msg = encodeURIComponent(
-        `Olá Família TD Multimarcas! Quero reservar os números: ${state.selected.join(", ")}\n` +
-        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}`
+        `Olá Família TD Multimarcas! Reservei os números: ${state.selected.join(", ")}\n` +
+        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}\n` +
+        `Lembrando: O ganhador escolhe seu manto.\n\n` +
+        `Vou enviar o comprovante de pagamento aqui para confirmação da reserva.`
       );
-      const zap = (state.config.whatsapp || "5511999999999").replace(/\D/g, "");
+      const zap = normalizeWhatsAppBR(state.config.whatsapp || "5511951488495");
       state.selected = [];
       await pullFromSupabase();
       window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
@@ -637,13 +655,14 @@
     document.getElementById("btnSaveConfig").addEventListener("click", async () => {
       if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       const novoPin = (document.getElementById("cfgPin").value || "").trim() || (state.config.admin_pin || "1234");
+      const zapNormalizado = normalizeWhatsAppBR((document.getElementById("cfgZap").value || "").trim());
       const payload = {
         id: 1,
         valor_cota: Number(document.getElementById("cfgValor").value || 10),
         data_sorteio: (document.getElementById("cfgData").value || "").trim() || "SÁB • 20H",
         total_numeros: Number(document.getElementById("cfgTotal").value || 50),
         chave_pix: (document.getElementById("cfgPix").value || "").trim(),
-        whatsapp: (document.getElementById("cfgZap").value || "").trim(),
+        whatsapp: zapNormalizado,
         admin_pin: novoPin,
         atualizado_em: new Date().toISOString()
       };
@@ -654,6 +673,7 @@
         return;
       }
       state.config = { ...state.config, ...payload };
+      document.getElementById("cfgZap").value = zapNormalizado;
       renderAll();
       setAdminNote("Configurações e PIN salvos 100% online!");
     });
