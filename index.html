@@ -187,10 +187,7 @@
       word-break: break-word;
     }
     .winner-phone-sub {
-      font-size: 15px; color: var(--muted); margin-bottom: 12px;
-    }
-    .fireworks-timer-label {
-      font-size: 12px; color: var(--gold-2); font-weight: 700; margin-bottom: 14px;
+      font-size: 15px; color: var(--muted); margin-bottom: 16px;
     }
     .winner-manto-pill {
       background: rgba(212, 175, 55, 0.14); border: 1px solid var(--gold);
@@ -204,19 +201,17 @@
   </style>
 </head>
 <body>
-  <div id="winnerStageOverlay" class="winner-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Vencedor do Sorteio">
+  <div id="winnerStageOverlay" class="winner-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Temos um Vencedor">
     <canvas id="fireworksCanvas"></canvas>
     <div class="winner-stage-card">
-      <div class="winner-pop-tag">🎆 POUP PAP! TEMOS UM VENCEDOR! 🎆</div>
+      <div class="winner-pop-tag">🎆 TEMOS UM VENCEDOR 🎆</div>
       <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Cota Sorteada</div>
       <div id="stageWinnerNumber" class="winner-number-big">#00</div>
       <div id="stageWinnerName" class="winner-name-big">Vencedor</div>
       <div id="stageWinnerPhone" class="winner-phone-sub"></div>
-      <div id="fireworksTimerLabel" class="fireworks-timer-label">🎇 Fogos contínuos por 1 minuto (60s restantes)</div>
       <div class="winner-manto-pill">🏆 O GANHADOR ESCOLHE SEU MANTO! 🍀 PARABÉNS!</div>
       <div id="stageWinnerZapWrap" style="margin-bottom:14px;"></div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <button id="btnReplayFireworks" type="button" class="gold">🎆 Reiniciar Fogos (1 Min)</button>
         <button id="btnCloseWinnerStage" type="button" class="red">Fechar Tela</button>
       </div>
     </div>
@@ -346,6 +341,30 @@
       el.style.color = isError ? "#f87171" : "#4ade80";
     }
 
+    // Normaliza 55 + DDD + número (e assume DDD 11 se digitado apenas 8 ou 9 dígitos)
+    function parseStrict55Phone(rawValue) {
+      let digits = String(rawValue || "").replace(/\D/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if (digits.length === 8 || digits.length === 9) {
+        digits = "5511" + digits;
+      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
+      return { isValid, digits };
+    }
+
+    function formatStrict55Display(digits) {
+      const clean = String(digits || "").replace(/\D/g, "");
+      if (clean.length === 13) {
+        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
+      }
+      if (clean.length === 12) {
+        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
+      }
+      return clean;
+    }
+
     function getMantoSizeSummary() {
       return state.fotos
         .map((camisa, idx) => `${idx + 1}️⃣ *${camisa.nome}* (${camisa.detalhe}) — *Tamanho:* ${camisa.tamanho || "M"}`)
@@ -360,15 +379,15 @@
       return encodeURIComponent(
         `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
-        `🏆 *PARABÉNS, ${nome}! VOCÊ GANHOU!* 🏆\n\n` +
+        `🏆 *TEMOS UM VENCEDOR! PARABÉNS, ${nome}!* 🏆\n\n` +
         `🎟️ *Cota Sorteada:* #${num}\n` +
         `👕 *O ganhador escolhe seu manto!* Escolha entre as 4 camisas abaixo:\n\n` +
         `${opcoesLista}\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
-        `✍️ *Responda esta mensagem confirmando seu manto e tamanho:*\n` +
+        `✍️ *Responda esta mensagem escolhendo seu manto e tamanho para nos enviar de volta:*\n` +
         `Manto escolhido: [Número ou Nome do Time]\n` +
         `Tamanho: [P / M / G / GG / XG]\n\n` +
-        `🍀 *Parabéns novamente e boa sorte!*`
+        `🍀 *Parabéns novamente!*`
       );
     }
 
@@ -381,7 +400,6 @@
     // Fogos contínuos por 60 segundos (1 minuto) na tela do vencedor
     let fwAnimId = null;
     let fwBurstIntervalId = null;
-    let fwCountdownIntervalId = null;
     let fwParticles = [];
     let fwEndAt = 0;
 
@@ -408,18 +426,6 @@
       }
     }
 
-    function updateFireworksTimerLabel() {
-      const el = document.getElementById("fireworksTimerLabel");
-      if (!el) return;
-      const remainingMs = Math.max(0, fwEndAt - Date.now());
-      const sec = Math.ceil(remainingMs / 1000);
-      if (sec > 0) {
-        el.textContent = `🎇 Fogos contínuos por 1 minuto (${sec}s restantes)`;
-      } else {
-        el.textContent = `✨ Ciclo de 1 minuto concluído • Clique em "Reiniciar Fogos (1 Min)" se quiser repetir`;
-      }
-    }
-
     function startOneMinuteFireworks() {
       const canvas = document.getElementById("fireworksCanvas");
       if (!canvas) return;
@@ -428,7 +434,6 @@
       canvas.height = window.innerHeight;
 
       if (fwBurstIntervalId) clearInterval(fwBurstIntervalId);
-      if (fwCountdownIntervalId) clearInterval(fwCountdownIntervalId);
       if (fwAnimId) cancelAnimationFrame(fwAnimId);
 
       fwEndAt = Date.now() + 60000;
@@ -453,15 +458,6 @@
           }, 260);
         }
       }, 680);
-
-      updateFireworksTimerLabel();
-      fwCountdownIntervalId = setInterval(() => {
-        updateFireworksTimerLabel();
-        if (Date.now() >= fwEndAt && !fwBurstIntervalId) {
-          clearInterval(fwCountdownIntervalId);
-          fwCountdownIntervalId = null;
-        }
-      }, 500);
 
       function loop() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -502,7 +498,7 @@
       const zapLink = buildWinnerWhatsAppLink(ganhador);
       const zapWrap = document.getElementById("stageWinnerZapWrap");
       if (zapLink) {
-        zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto e Tamanho no WhatsApp</a>`;
+        zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto no WhatsApp</a>`;
       } else {
         zapWrap.innerHTML = `<span style="font-size:12px;color:#fbbf24;">⚠️ Cadastre o WhatsApp do vencedor no formato 55 + DDD + número para enviar direto.</span>`;
       }
@@ -517,33 +513,11 @@
         clearInterval(fwBurstIntervalId);
         fwBurstIntervalId = null;
       }
-      if (fwCountdownIntervalId) {
-        clearInterval(fwCountdownIntervalId);
-        fwCountdownIntervalId = null;
-      }
       if (fwAnimId) {
         cancelAnimationFrame(fwAnimId);
         fwAnimId = null;
       }
       fwParticles = [];
-    }
-
-    function parseStrict55Phone(rawValue) {
-      let digits = String(rawValue || "").replace(/\D/g, "");
-      if (digits.startsWith("00")) digits = digits.slice(2);
-      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
-      return { isValid, digits };
-    }
-
-    function formatStrict55Display(digits) {
-      const clean = String(digits || "").replace(/\D/g, "");
-      if (clean.length === 13) {
-        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
-      }
-      if (clean.length === 12) {
-        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
-      }
-      return clean;
     }
 
     function formatPixWithBank(rawPix) {
@@ -1062,7 +1036,7 @@
             const zapLink = buildWinnerWhatsAppLink(state.config.ganhador_atual);
             const zapWrap = document.getElementById("stageWinnerZapWrap");
             if (zapWrap && zapLink) {
-              zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto e Tamanho no WhatsApp</a>`;
+              zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto no WhatsApp</a>`;
             }
           }
         });
@@ -1131,10 +1105,10 @@
         const g = state.config.ganhador_atual;
         const zapLink = buildWinnerWhatsAppLink(g);
         const zapBtnHtml = zapLink
-          ? `<div style="margin-top:10px;"><a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Opções das 4 Camisas e Tamanhos para o Vencedor no WhatsApp</a></div>`
+          ? `<div style="margin-top:10px;"><a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Opções das 4 Camisas para o Vencedor no WhatsApp</a></div>`
           : "";
         winEl.classList.remove("hidden");
-        winEl.innerHTML = `<strong>🏆 Ganhador Atual:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"}) • O ganhador escolhe seu manto${zapBtnHtml}`;
+        winEl.innerHTML = `<strong>🏆 TEMOS UM VENCEDOR:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"}) • O ganhador escolhe seu manto${zapBtnHtml}`;
       } else {
         winEl.classList.add("hidden");
       }
@@ -1211,9 +1185,6 @@
       }
     }
 
-    document.getElementById("btnReplayFireworks").addEventListener("click", () => {
-      startOneMinuteFireworks();
-    });
     document.getElementById("btnCloseWinnerStage").addEventListener("click", () => {
       closeWinnerCelebrationStage();
     });
