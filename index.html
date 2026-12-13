@@ -17,7 +17,7 @@
       --green: #16a34a;
       --amber: #d97706;
       --red: #dc2626;
-      --border: rgba(212, 175, 55, 0.22);
+      --border: rgba(212, 175, 55, 0.25);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
@@ -28,13 +28,15 @@
       border-radius: 16px; padding: 16px 20px; margin-bottom: 18px;
     }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .monogram {
-      width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
-      background: #ffffff; color: #0b0e14; font-weight: 900; font-size: 20px; letter-spacing: -1px;
-      border: 2px solid var(--gold); box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
+    .logo-wrap {
+      width: 64px; height: 64px; border-radius: 16px; padding: 4px;
+      background: linear-gradient(145deg, #f5dc82, #b88b1e);
+      box-shadow: 0 0 22px rgba(212, 175, 55, 0.28);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .brand h1 { font-size: 18px; color: var(--gold-2); letter-spacing: 0.4px; }
-    .brand p { font-size: 13px; color: var(--muted); }
+    .logo-wrap svg { width: 100%; height: 100%; display: block; border-radius: 12px; }
+    .brand h1 { font-size: 18px; color: var(--gold-2); letter-spacing: 0.5px; }
+    .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge {
       padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -60,11 +62,16 @@
     .card .val { font-size: 22px; font-weight: 800; color: var(--gold-2); margin-top: 6px; }
     .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .jersey-card {
-      background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; overflow: hidden;
+      background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; overflow: hidden;
+      display: flex; flex-direction: column;
     }
-    .jersey-card img { width: 100%; height: 155px; object-fit: cover; background: #0e131c; display: block; }
+    .jersey-photo-box {
+      width: 100%; height: 180px; background: #0e131c; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .jersey-photo-box img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
     .jersey-card .info { padding: 12px; }
-    .jersey-card .title { font-weight: 800; font-size: 14px; }
+    .jersey-card .title { font-weight: 800; font-size: 14px; color: var(--text); }
     .jersey-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -97,7 +104,15 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <div class="monogram">TD</div>
+        <div class="logo-wrap" aria-label="Logo Família TD Multimarcas">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="14" fill="#ffffff" />
+            <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
+            <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
+            <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
+            <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
+          </svg>
+        </div>
         <div>
           <h1>FAMÍLIA TD MULTIMARCAS</h1>
           <p id="subtituloSorteio">Sorteio Oficial de Camisas • Reserva Rápida via WhatsApp</p>
@@ -172,18 +187,80 @@
         <button id="btnUpdateCota" class="amber">Atualizar Cota</button>
       </div>
 
-      <h2 style="margin-top:16px;">Fotos das 4 Camisas</h2>
+      <h2 style="margin-top:16px;">Fotos das 4 Camisas (Comprimidas automaticamente)</h2>
+      <div class="actions" style="margin-bottom:10px;">
+        <button id="btnResetFotos" class="amber" type="button">Restaurar Fotos Padrão</button>
+      </div>
       <div class="form-row" id="photoInputs"></div>
     </section>
   </div>
 
   <script>
+    const memStore = {};
+    function safeGet(key) {
+      try { return window.localStorage.getItem(key); } catch (_) {}
+      try { return window.sessionStorage.getItem(key); } catch (_) {}
+      return memStore[key] || null;
+    }
+    function safeSet(key, val) {
+      memStore[key] = val;
+      try { window.localStorage.setItem(key, val); } catch (_) {}
+      try { window.sessionStorage.setItem(key, val); } catch (_) {}
+    }
+
+    function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+        <rect width="400" height="240" fill="#121722"/>
+        <rect x="14" y="14" width="372" height="212" rx="14" fill="#182030" stroke="${corFaixa}" stroke-width="2"/>
+        <path d="M150 54 L182 40 L218 40 L250 54 L276 86 L252 104 L236 86 L236 184 L164 184 L164 86 L148 104 L124 86 Z" fill="${corTopo}" stroke="#0b0e14" stroke-width="3"/>
+        <rect x="164" y="110" width="72" height="18" fill="${corFaixa}" opacity="0.85"/>
+        <text x="200" y="206" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#f3f6fb">${titulo}</text>
+        <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9aa6bd">${subtitulo}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
     const CAMISAS_PADRAO = [
-      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: "https://placehold.co/400x240/131822/f3f6fb?text=Sao+Paulo+FC+(Branca)" },
-      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: "https://placehold.co/400x240/131822/f0d26e?text=Corinthians+(Creme/Branco)" },
-      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: "https://placehold.co/400x240/131822/4ade80?text=Palmeiras+(Verde)" },
-      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: "https://placehold.co/400x240/131822/f3f6fb?text=Santos+FC+(Branca)" }
+      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
+      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
+      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f0d26e") },
+      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
     ];
+
+    function compressImageFile(file, maxWidth = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadSavedFotos() {
+      try {
+        const raw = safeGet("td_fotos_camisas");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 4) return parsed;
+        }
+      } catch (_) {}
+      return CAMISAS_PADRAO.map(x => ({ ...x }));
+    }
 
     let state = {
       config: {
@@ -196,7 +273,7 @@
         ganhador_atual: null
       },
       cotas: [],
-      fotos: JSON.parse(localStorage.getItem("td_fotos_camisas") || "null") || CAMISAS_PADRAO,
+      fotos: loadSavedFotos(),
       selected: [],
       isAdmin: false,
       sb: null
@@ -213,22 +290,29 @@
 
     function getSavedSbCreds() {
       return {
-        url: localStorage.getItem("td_sb_url") || "",
-        key: localStorage.getItem("td_sb_key") || ""
+        url: safeGet("td_sb_url") || "https://xmgvjblpcjlgrddkvapc.supabase.co",
+        key: safeGet("td_sb_key") || ""
       };
     }
 
     async function connectSupabase() {
       const { url, key } = getSavedSbCreds();
       const badge = document.getElementById("statusSync");
-      if (!url || !key || !window.supabase) {
+      if (!url || !key || !window.supabase || typeof window.supabase.createClient !== "function") {
         state.sb = null;
-        badge.textContent = "Supabase: Local";
+        badge.textContent = "Supabase: Aguardando Chave";
         badge.className = "badge warn";
         return;
       }
       try {
-        state.sb = window.supabase.createClient(url.trim(), key.trim());
+        const memStorage = {
+          getItem: (k) => memStore[k] || null,
+          setItem: (k, v) => { memStore[k] = v; },
+          removeItem: (k) => { delete memStore[k]; }
+        };
+        state.sb = window.supabase.createClient(url.trim(), key.trim(), {
+          auth: { storage: memStorage, persistSession: false, autoRefreshToken: false }
+        });
         await pullFromSupabase();
         subscribeRealtime();
         badge.textContent = "Supabase: Conectado";
@@ -265,7 +349,9 @@
       const wrap = document.getElementById("jerseysGrid");
       wrap.innerHTML = state.fotos.map(j => `
         <div class="jersey-card">
-          <img src="${j.img}" alt="${j.nome}" />
+          <div class="jersey-photo-box">
+            <img src="${j.img}" alt="${j.nome}" />
+          </div>
           <div class="info">
             <div class="title">${j.nome}</div>
             <div class="sub">${j.detalhe}</div>
@@ -282,19 +368,30 @@
       `).join("");
 
       document.querySelectorAll(".foto-file").forEach(inp => {
-        inp.addEventListener("change", (ev) => {
+        inp.addEventListener("change", async (ev) => {
           const file = ev.target.files[0];
           const idx = Number(ev.target.dataset.idx);
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            state.fotos[idx].img = reader.result;
-            localStorage.setItem("td_fotos_camisas", JSON.stringify(state.fotos));
+          try {
+            const compressed = await compressImageFile(file, 640, 0.72);
+            state.fotos[idx].img = compressed;
+            safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
             renderJerseys();
-          };
-          reader.readAsDataURL(file);
+          } catch (_) {
+            alert("Não foi possível processar essa imagem. Tente outra foto.");
+          }
         });
       });
+
+      const btnResetFotos = document.getElementById("btnResetFotos");
+      if (btnResetFotos && !btnResetFotos.dataset.bound) {
+        btnResetFotos.dataset.bound = "1";
+        btnResetFotos.addEventListener("click", () => {
+          state.fotos = CAMISAS_PADRAO.map(x => ({ ...x }));
+          safeSet("td_fotos_camisas", JSON.stringify(state.fotos));
+          renderJerseys();
+        });
+      }
     }
 
     function renderAll() {
@@ -378,135 +475,4 @@
         }
       }
 
-      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
-      const msg = encodeURIComponent(
-        `Olá Família TD Multimarcas! Quero reservar os números: ${state.selected.join(", ")}\n` +
-        `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}`
-      );
-      const zap = (state.config.whatsapp || "5511999999999").replace(/\D/g, "");
-      state.selected = [];
-      renderAll();
-      window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
-    });
-
-    document.getElementById("btnAdminToggle").addEventListener("click", () => {
-      if (state.isAdmin) {
-        state.isAdmin = false;
-        document.getElementById("adminPanel").classList.add("hidden");
-        return;
-      }
-      const pin = prompt("Digite o PIN de Administrador:");
-      if (pin === (state.config.admin_pin || "1234")) {
-        state.isAdmin = true;
-        document.getElementById("adminPanel").classList.remove("hidden");
-        const creds = getSavedSbCreds();
-        document.getElementById("sbUrl").value = creds.url;
-        document.getElementById("sbKey").value = creds.key;
-        document.getElementById("cfgValor").value = state.config.valor_cota;
-        document.getElementById("cfgData").value = state.config.data_sorteio;
-        document.getElementById("cfgTotal").value = state.config.total_numeros;
-        document.getElementById("cfgPix").value = state.config.chave_pix;
-        document.getElementById("cfgZap").value = state.config.whatsapp;
-        document.getElementById("cfgPin").value = state.config.admin_pin;
-      } else {
-        alert("PIN incorreto.");
-      }
-    });
-
-    document.getElementById("btnSaveSupabase").addEventListener("click", async () => {
-      localStorage.setItem("td_sb_url", document.getElementById("sbUrl").value.trim());
-      localStorage.setItem("td_sb_key", document.getElementById("sbKey").value.trim());
-      await connectSupabase();
-      alert("Configuração do Supabase salva.");
-    });
-
-    document.getElementById("btnSaveConfig").addEventListener("click", async () => {
-      state.config.valor_cota = Number(document.getElementById("cfgValor").value || 10);
-      state.config.data_sorteio = document.getElementById("cfgData").value.trim() || "SÁB • 20H";
-      state.config.total_numeros = Number(document.getElementById("cfgTotal").value || 50);
-      state.config.chave_pix = document.getElementById("cfgPix").value.trim();
-      state.config.whatsapp = document.getElementById("cfgZap").value.trim();
-      state.config.admin_pin = document.getElementById("cfgPin").value.trim() || "1234";
-
-      if (state.sb) {
-        const { error } = await state.sb.from("config_sorteio").upsert({
-          id: 1,
-          valor_cota: state.config.valor_cota,
-          data_sorteio: state.config.data_sorteio,
-          total_numeros: state.config.total_numeros,
-          chave_pix: state.config.chave_pix,
-          whatsapp: state.config.whatsapp,
-          admin_pin: state.config.admin_pin,
-          atualizado_em: new Date().toISOString()
-        });
-        if (error) return alert("Erro ao salvar no Supabase: " + error.message);
-      }
-      renderAll();
-      alert("Configurações atualizadas.");
-    });
-
-    document.getElementById("btnUpdateCota").addEventListener("click", async () => {
-      const numero = Number(document.getElementById("admNum").value);
-      const nome = document.getElementById("admNome").value.trim();
-      const telefone = document.getElementById("admFone").value.trim();
-      const status = document.getElementById("admStatus").value;
-      const item = state.cotas.find(c => c.numero === numero);
-      if (!item) return alert("Número inválido.");
-
-      item.status = status;
-      item.nome = status === "livre" ? "" : nome;
-      item.telefone = status === "livre" ? "" : telefone;
-
-      if (state.sb) {
-        const { error } = await state.sb.from("cotas_sorteio").upsert({
-          numero,
-          status: item.status,
-          nome: item.nome,
-          telefone: item.telefone,
-          atualizado_em: new Date().toISOString()
-        });
-        if (error) return alert("Erro ao atualizar cota: " + error.message);
-      }
-      renderAll();
-      alert(`Cota #${numero} atualizada para ${status}.`);
-    });
-
-    document.getElementById("btnSortear").addEventListener("click", async () => {
-      const pagos = state.cotas.filter(c => c.status === "pago");
-      if (!pagos.length) return alert("Não há cotas marcadas como PAGO para sortear.");
-      const sorteado = pagos[Math.floor(Math.random() * pagos.length)];
-      state.config.ganhador_atual = {
-        numero: sorteado.numero,
-        nome: sorteado.nome,
-        telefone: sorteado.telefone,
-        data: new Date().toISOString()
-      };
-      if (state.sb) {
-        await state.sb.from("config_sorteio").update({
-          ganhador_atual: state.config.ganhador_atual,
-          atualizado_em: new Date().toISOString()
-        }).eq("id", 1);
-      }
-      renderAll();
-      alert(`Ganhador sorteado: Cota #${sorteado.numero} (${sorteado.nome || "Sem nome"})`);
-    });
-
-    document.getElementById("btnResetCotas").addEventListener("click", async () => {
-      if (!confirm("Deseja realmente zerar todas as cotas para LIVRE?")) return;
-      state.cotas.forEach(c => { c.status = "livre"; c.nome = ""; c.telefone = ""; });
-      state.config.ganhador_atual = null;
-      if (state.sb) {
-        await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
-        await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
-      }
-      renderAll();
-      alert("Todas as cotas foram zeradas.");
-    });
-
-    initLocalCotas();
-    renderJerseys();
-    renderAll();
-    connectSupabase();
-  </script>
-</body>
-</html>
+      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).
