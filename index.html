@@ -104,6 +104,15 @@
       background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(22,163,74,0.14));
       border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 18px;
     }
+    .receipt-box {
+      background: rgba(217, 119, 6, 0.14); border: 1px solid var(--amber);
+      border-radius: 12px; padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.5;
+    }
+    .receipt-code {
+      display: inline-block; background: rgba(0,0,0,0.35); border: 1px solid var(--gold);
+      color: var(--gold-2); font-weight: 900; padding: 3px 8px; border-radius: 6px; margin: 4px 0;
+      letter-spacing: 0.5px;
+    }
     .auth-box {
       background: var(--card); border: 1px solid var(--gold); border-radius: 16px;
       padding: 16px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap;
@@ -169,6 +178,7 @@
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
       <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. O ganhador escolhe seu manto. Após reservar, envie o comprovante no WhatsApp para confirmação do pagamento.</p>
+      <div id="buyerReceiptBox" class="receipt-box hidden"></div>
     </section>
 
     <section class="panel hidden" id="adminPanel">
@@ -206,7 +216,7 @@
 
       <h2 style="margin-top:16px;">Gerenciar Cota Selecionada no Admin</h2>
       <div class="form-row">
-        <input id="admNum" type="number" placeholder="Nº da cota" />
+        <input id="admNum" type="number" min="1" max="100" placeholder="Nº da cota" />
         <input id="admNome" type="text" placeholder="Nome do comprador" />
         <input id="admFone" type="tel" placeholder="Telefone do comprador" />
         <select id="admStatus">
@@ -216,6 +226,7 @@
         </select>
         <button id="btnUpdateCota" type="button" class="amber">Atualizar Cota Online</button>
       </div>
+      <div id="adminCotaPreview" class="receipt-box hidden"></div>
 
       <h2 style="margin-top:16px;">Fotos das 4 Camisas (Sincronizadas Online)</h2>
       <div class="actions" style="margin-bottom:10px;">
@@ -245,6 +256,14 @@
         digits = "55" + digits;
       }
       return digits;
+    }
+
+    function buildConclusionCode(numeros, nome, statusLabel) {
+      const numsPart = Array.isArray(numeros) ? numeros.join("-") : String(numeros || "00");
+      const cleanNome = String(nome || "TD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "TD";
+      const tag = statusLabel === "pago" ? "PG" : "RS";
+      const seed = (numsPart + cleanNome + tag).split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 99999, 10007);
+      return `TD-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
     }
 
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
@@ -308,6 +327,36 @@
       isAdmin: false,
       sb: null
     };
+
+    function loadCotaIntoAdminFields(cota, overrideStatus = null) {
+      if (!cota) return;
+      const statusAtual = overrideStatus || cota.status || "livre";
+      document.getElementById("admNum").value = cota.numero;
+      document.getElementById("admNome").value = cota.nome || "";
+      document.getElementById("admFone").value = cota.telefone || "";
+      document.getElementById("admStatus").value = statusAtual;
+
+      const preview = document.getElementById("adminCotaPreview");
+      if (!preview) return;
+      if (statusAtual === "livre" && !cota.nome && !cota.telefone) {
+        preview.classList.add("hidden");
+        preview.innerHTML = "";
+        return;
+      }
+      const codigo = buildConclusionCode([cota.numero], cota.nome, statusAtual);
+      const statusTexto = statusAtual === "pago"
+        ? "PAGO (confirmado)"
+        : statusAtual === "reservado"
+          ? "RESERVADO (aguardando os administradores conferirem o pagamento)"
+          : "LIVRE (vago)";
+      preview.classList.remove("hidden");
+      preview.innerHTML = `
+        <strong>Cota #${String(cota.numero).padStart(2, "0")} • Status: ${statusTexto}</strong><br />
+        Comprador: <strong>${cota.nome || "Não informado"}</strong> | WhatsApp: <strong>${cota.telefone || "Não informado"}</strong><br />
+        Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
+        <span style="color:var(--gold-2);">🍀 Boa sorte!</span> — Aguardando os administradores conferirem o pagamento.
+      `;
+    }
 
     function renderLogo() {
       const box = document.getElementById("brandLogoBox");
@@ -500,10 +549,7 @@
           const num = Number(el.dataset.num);
           const cota = state.cotas.find(x => x.numero === num);
           if (state.isAdmin) {
-            document.getElementById("admNum").value = cota.numero;
-            document.getElementById("admNome").value = cota.nome || "";
-            document.getElementById("admFone").value = cota.telefone || "";
-            document.getElementById("admStatus").value = cota.status || "livre";
+            loadCotaIntoAdminFields(cota);
             setAdminNote(`Cota #${cota.numero} carregada para edição.`);
             return;
           }
@@ -537,6 +583,9 @@
       document.getElementById("cfgPix").value = state.config.chave_pix;
       document.getElementById("cfgZap").value = state.config.whatsapp;
       document.getElementById("cfgPin").value = state.config.admin_pin || "1234";
+      const numAtual = Number(document.getElementById("admNum").value) || 1;
+      const cotaAtual = state.cotas.find(x => x.numero === numAtual);
+      if (cotaAtual) loadCotaIntoAdminFields(cotaAtual);
     }
 
     function submitPinLogin() {
@@ -555,6 +604,24 @@
         feedback.textContent = "PIN incorreto. Tente novamente.";
       }
     }
+
+    document.getElementById("admNum").addEventListener("input", () => {
+      const num = Number(document.getElementById("admNum").value);
+      const cota = state.cotas.find(x => x.numero === num);
+      if (cota) loadCotaIntoAdminFields(cota);
+    });
+
+    document.getElementById("admStatus").addEventListener("change", () => {
+      const num = Number(document.getElementById("admNum").value);
+      const cota = state.cotas.find(x => x.numero === num);
+      if (cota) {
+        loadCotaIntoAdminFields({
+          ...cota,
+          nome: document.getElementById("admNome").value.trim() || cota.nome,
+          telefone: document.getElementById("admFone").value.trim() || cota.telefone
+        }, document.getElementById("admStatus").value);
+      }
+    });
 
     document.getElementById("logoFileInput").addEventListener("change", async (ev) => {
       const file = ev.target.files[0];
@@ -632,19 +699,32 @@
         return alert(`Os números ${indisponiveis.join(", ")} acabaram de ser reservados por outra pessoa. Escolha outros números.`);
       }
 
-      for (const num of state.selected) {
+      const numsReservados = [...state.selected];
+      const codigoConclusao = buildConclusionCode(numsReservados, nome, "reservado");
+
+      for (const num of numsReservados) {
         const { error } = await state.sb.from("cotas_sorteio").upsert({
           numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
         });
         if (error) return alert("Erro ao registrar reserva online: " + error.message);
       }
 
-      const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const valorTotal = (numsReservados.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const receiptBox = document.getElementById("buyerReceiptBox");
+      receiptBox.classList.remove("hidden");
+      receiptBox.innerHTML = `
+        <strong>Reserva Registrada!</strong><br />
+        Código de conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
+        Números: <strong>${numsReservados.join(", ")}</strong> • Total: <strong>R$ ${valorTotal}</strong><br />
+        <strong>Aguardando os administradores conferirem o pagamento.</strong> Envie o comprovante no WhatsApp para confirmar. 🍀 <strong>Boa sorte!</strong> O ganhador escolhe seu manto.
+      `;
+
       const msg = encodeURIComponent(
-        `Olá Família TD Multimarcas! Reservei os números: ${state.selected.join(", ")}\n` +
+        `Olá Família TD Multimarcas! Reservei os números: ${numsReservados.join(", ")}\n` +
+        `Código de conclusão: ${codigoConclusao}\n` +
         `Nome: ${nome}\nWhatsApp: ${telefone}\nTotal: R$ ${valorTotal}\nPIX: ${state.config.chave_pix}\n` +
-        `Lembrando: O ganhador escolhe seu manto.\n\n` +
-        `Vou enviar o comprovante de pagamento aqui para confirmação da reserva.`
+        `O ganhador escolhe seu manto.\n` +
+        `Aguardando os administradores conferirem o pagamento — vou enviar o comprovante aqui. Boa sorte!`
       );
       const zap = normalizeWhatsAppBR(state.config.whatsapp || "5511951488495");
       state.selected = [];
@@ -681,17 +761,20 @@
     document.getElementById("btnUpdateCota").addEventListener("click", async () => {
       if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       const numero = Number(document.getElementById("admNum").value);
-      const nome = (document.getElementById("admNome").value || "").trim();
-      const telefone = (document.getElementById("admFone").value || "").trim();
-      const status = document.getElementById("admStatus").value;
       const item = state.cotas.find(c => c.numero === numero);
       if (!item) return setAdminNote("Número de cota inválido.", true);
+
+      const nomeDigitado = (document.getElementById("admNome").value || "").trim();
+      const foneDigitado = (document.getElementById("admFone").value || "").trim();
+      const nomeFinal = nomeDigitado || item.nome || "";
+      const foneFinal = foneDigitado || item.telefone || "";
+      const status = document.getElementById("admStatus").value;
 
       const { error } = await state.sb.from("cotas_sorteio").upsert({
         numero,
         status,
-        nome: status === "livre" ? "" : nome,
-        telefone: status === "livre" ? "" : telefone,
+        nome: status === "livre" ? "" : nomeFinal,
+        telefone: status === "livre" ? "" : foneFinal,
         atualizado_em: new Date().toISOString()
       });
       if (error) {
@@ -699,7 +782,10 @@
         return;
       }
       await pullFromSupabase();
-      setAdminNote(`Cota #${numero} atualizada online para ${status}.`);
+      const atualizada = state.cotas.find(c => c.numero === numero) || { numero, status, nome: nomeFinal, telefone: foneFinal };
+      loadCotaIntoAdminFields(atualizada, status);
+      const cod = buildConclusionCode([numero], atualizada.nome, status);
+      setAdminNote(`Cota #${numero} atualizada para ${status} • Código: ${cod}`);
     });
 
     document.getElementById("btnSortear").addEventListener("click", async () => {
