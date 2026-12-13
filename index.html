@@ -119,7 +119,7 @@
         </div>
       </div>
       <div class="actions">
-        <span id="statusSync" class="badge warn">A ligar...</span>
+        <span id="statusSync" class="badge warn">Conectando...</span>
         <button id="btnAdminToggle" type="button" class="gold">🔒 Admin</button>
       </div>
     </header>
@@ -127,7 +127,7 @@
     <div id="adminAuthBox" class="auth-box hidden">
       <div>
         <strong style="color:var(--gold-2);">Acesso Administrativo</strong>
-        <p style="font-size:13px;color:var(--muted);">Digite o seu PIN de administrador.</p>
+        <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador.</p>
         <div id="authFeedback" class="auth-msg"></div>
       </div>
       <div class="auth-controls">
@@ -149,7 +149,7 @@
     <section class="jerseys" id="jerseysGrid"></section>
 
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha os seus números</h2>
+      <h2>Escolha seus números</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
         <span><i class="dot reservado"></i> Reservado</span>
@@ -157,8 +157,8 @@
       </div>
       <div id="cotasGrid" class="cotas-grid"></div>
       <div class="form-row">
-        <input id="buyerName" type="text" placeholder="O seu nome completo" />
-        <input id="buyerPhone" type="tel" placeholder="O seu WhatsApp (ex: 11999999999)" />
+        <input id="buyerName" type="text" placeholder="Seu nome completo" />
+        <input id="buyerPhone" type="tel" placeholder="Seu WhatsApp (ex: 11999999999)" />
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
       <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado.</p>
@@ -173,7 +173,7 @@
       <h2>Logo da Empresa (Sincronizado Online)</h2>
       <div class="form-row" style="margin-bottom:14px;">
         <div>
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar ficheiro do Logo</label>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar arquivo do Logo</label>
           <input id="logoFileInput" type="file" accept="image/*" style="width:100%;padding:6px;" />
         </div>
         <div style="display:flex;align-items:flex-end;">
@@ -191,13 +191,13 @@
         <input id="cfgPin" type="text" placeholder="Novo PIN Admin" />
       </div>
       <div class="actions" style="margin-bottom:6px;">
-        <button id="btnSaveConfig" type="button" class="gold">Guardar Configurações Online</button>
+        <button id="btnSaveConfig" type="button" class="gold">Salvar Configurações Online</button>
         <button id="btnSortear" type="button" class="green">🎲 Sortear Ganhador (Pagos)</button>
         <button id="btnResetCotas" type="button" class="red">Zerar Todas as Cotas</button>
       </div>
       <p id="adminStatusNote" class="status-note">Todas as alterações são gravadas diretamente na base online.</p>
 
-      <h2 style="margin-top:16px;">Gerir Cota Selecionada no Admin</h2>
+      <h2 style="margin-top:16px;">Gerenciar Cota Selecionada no Admin</h2>
       <div class="form-row">
         <input id="admNum" type="number" placeholder="Nº da cota" />
         <input id="admNome" type="text" placeholder="Nome do comprador" />
@@ -219,8 +219,9 @@
   </div>
 
   <script>
+    // Cole aqui o URL e a Publishable key completa (sem reticências) do projeto xmgvjblpcjlgrddkvapc
     const SUPABASE_URL_FIXA = "https://xmgvjblpcjlgrddkvapc.supabase.co";
-    const SUPABASE_KEY_FIXA = "sb_publishable_qdmZ4RUqupFu5GsoB2yLZg_PYp5u-M1Y9r4V12kH3aA";
+    const SUPABASE_KEY_FIXA = "COLE_AQUI_A_CHAVE_PUBLICA_COMPLETA";
 
     const memStore = {};
     function setAdminNote(msg, isError = false) {
@@ -319,13 +320,20 @@
 
     async function connectSupabase() {
       const badge = document.getElementById("statusSync");
+      const keyClean = (SUPABASE_KEY_FIXA || "").trim();
+      if (!keyClean || keyClean.includes("COLE_AQUI")) {
+        badge.textContent = "Offline (Falta Chave)";
+        badge.className = "badge warn";
+        setAdminNote("Preencha SUPABASE_KEY_FIXA no index.html com a chave pública completa.", true);
+        return;
+      }
       try {
         const memStorage = {
           getItem: (k) => memStore[k] || null,
           setItem: (k, v) => { memStore[k] = v; },
           removeItem: (k) => { delete memStore[k]; }
         };
-        const client = window.supabase.createClient(SUPABASE_URL_FIXA.trim(), SUPABASE_KEY_FIXA.trim(), {
+        const client = window.supabase.createClient(SUPABASE_URL_FIXA.trim(), keyClean, {
           auth: { storage: memStorage, persistSession: false, autoRefreshToken: false }
         });
         const { error } = await client.from("config_sorteio").select("id").eq("id", 1).maybeSingle();
@@ -343,6 +351,7 @@
       } catch (e) {
         badge.textContent = "Offline (Erro Rede)";
         badge.className = "badge warn";
+        setAdminNote("Erro de conexão: " + (e && e.message ? e.message : e), true);
       }
     }
 
@@ -405,18 +414,18 @@
           const file = ev.target.files[0];
           const idx = Number(ev.target.dataset.idx);
           if (!file) return;
-          if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+          if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
           try {
-            setAdminNote("A enviar foto para o servidor online...");
+            setAdminNote("Enviando foto para o servidor online...");
             const compressed = await compressImageFile(file, 480, 0.68);
             state.fotos[idx].img = compressed;
             const { error } = await state.sb.from("config_sorteio").update({
               fotos_camisas: state.fotos,
               atualizado_em: new Date().toISOString()
             }).eq("id", 1);
-            if (error) return setAdminNote("Erro ao guardar foto online: " + error.message, true);
+            if (error) return setAdminNote("Erro ao salvar foto online: " + error.message, true);
             renderJerseys();
-            setAdminNote("Foto da camisa guardada online para todos os clientes!");
+            setAdminNote("Foto da camisa salva online para todos os clientes!");
           } catch (_) {
             setAdminNote("Não foi possível processar essa imagem.", true);
           }
@@ -534,15 +543,15 @@
     document.getElementById("logoFileInput").addEventListener("change", async (ev) => {
       const file = ev.target.files[0];
       if (!file) return;
-      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       try {
-        setAdminNote("A enviar logo para o servidor online...");
+        setAdminNote("Enviando logo para o servidor online...");
         const compressed = await compressImageFile(file, 260, 0.8);
         const { error } = await state.sb.from("config_sorteio").update({
           logo_img: compressed,
           atualizado_em: new Date().toISOString()
         }).eq("id", 1);
-        if (error) return setAdminNote("Erro ao guardar logo online: " + error.message, true);
+        if (error) return setAdminNote("Erro ao salvar logo online: " + error.message, true);
         state.config.logo_img = compressed;
         renderLogo();
         setAdminNote("Logo atualizado online para todos os acessos!");
@@ -597,7 +606,7 @@
       const nome = document.getElementById("buyerName").value.trim();
       const telefone = document.getElementById("buyerPhone").value.trim();
       if (!state.selected.length) return alert("Selecione pelo menos um número livre.");
-      if (!nome || !telefone) return alert("Preencha o seu nome e WhatsApp.");
+      if (!nome || !telefone) return alert("Preencha seu nome e WhatsApp.");
       if (!state.sb) return alert("Sistema offline no momento. Recarregue a página e tente novamente.");
 
       const { data: atuais } = await state.sb.from("cotas_sorteio").select("numero,status").in("numero", state.selected);
@@ -611,7 +620,7 @@
         const { error } = await state.sb.from("cotas_sorteio").upsert({
           numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
         });
-        if (error) return alert("Erro ao registar reserva online: " + error.message);
+        if (error) return alert("Erro ao registrar reserva online: " + error.message);
       }
 
       const valorTotal = (state.selected.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
@@ -626,7 +635,7 @@
     });
 
     document.getElementById("btnSaveConfig").addEventListener("click", async () => {
-      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       const novoPin = (document.getElementById("cfgPin").value || "").trim() || (state.config.admin_pin || "1234");
       const payload = {
         id: 1,
@@ -641,16 +650,16 @@
 
       const { error } = await state.sb.from("config_sorteio").upsert(payload);
       if (error) {
-        setAdminNote("Erro ao guardar no Supabase: " + error.message, true);
+        setAdminNote("Erro ao salvar no Supabase: " + error.message, true);
         return;
       }
       state.config = { ...state.config, ...payload };
       renderAll();
-      setAdminNote("Configurações e PIN guardados 100% online!");
+      setAdminNote("Configurações e PIN salvos 100% online!");
     });
 
     document.getElementById("btnUpdateCota").addEventListener("click", async () => {
-      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       const numero = Number(document.getElementById("admNum").value);
       const nome = (document.getElementById("admNome").value || "").trim();
       const telefone = (document.getElementById("admFone").value || "").trim();
@@ -674,7 +683,7 @@
     });
 
     document.getElementById("btnSortear").addEventListener("click", async () => {
-      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       const pagos = state.cotas.filter(c => c.status === "pago");
       if (!pagos.length) return setAdminNote("Não há cotas marcadas como PAGO para sortear.", true);
       const sorteado = pagos[Math.floor(Math.random() * pagos.length)];
@@ -694,7 +703,7 @@
     });
 
     document.getElementById("btnResetCotas").addEventListener("click", async () => {
-      if (!state.sb) return setAdminNote("Sem ligação ao Supabase.", true);
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
       if (!confirm("Deseja realmente zerar todas as cotas online para LIVRE?")) return;
       const { error } = await state.sb.from("cotas_sorteio").update({ status: "livre", nome: "", telefone: "" }).neq("numero", 0);
       await state.sb.from("config_sorteio").update({ ganhador_atual: null }).eq("id", 1);
