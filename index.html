@@ -1,0 +1,35 @@
+create table if not exists public.config_sorteio (
+  id int primary key default 1,
+  valor_cota numeric default 10,
+  data_sorteio text default 'SÁB • 20H',
+  total_numeros int default 50,
+  chave_pix text default '(11) 99999-9999',
+  whatsapp text default '5511999999999',
+  admin_pin text default '1234',
+  ganhador_atual jsonb default null,
+  historico jsonb default '[]'::jsonb,
+  atualizado_em timestamptz default now()
+);
+
+insert into public.config_sorteio (id) values (1) on conflict (id) do nothing;
+
+create table if not exists public.cotas_sorteio (
+  numero int primary key,
+  status text not null default 'livre',
+  nome text default '',
+  telefone text default '',
+  atualizado_em timestamptz default now()
+);
+
+insert into public.cotas_sorteio (numero, status)
+select generate_series(1, 100), 'livre'
+on conflict (numero) do nothing;
+
+alter table public.config_sorteio enable row level security;
+alter table public.cotas_sorteio enable row level security;
+
+create policy "Acesso publico config" on public.config_sorteio for all using (true) with check (true);
+create policy "Acesso publico cotas" on public.cotas_sorteio for all using (true) with check (true);
+
+alter publication supabase_realtime add table public.config_sorteio;
+alter publication supabase_realtime add table public.cotas_sorteio;
