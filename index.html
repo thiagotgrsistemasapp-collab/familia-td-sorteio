@@ -172,7 +172,7 @@
       <div class="card"><div class="label">Valor da Cota</div><div class="val" id="valCota">R$ 10,00</div></div>
       <div class="card"><div class="label">Data / Horário</div><div class="val" id="valData">SÁB • 20H</div></div>
       <div class="card"><div class="label">Cotas Disponíveis</div><div class="val" id="valDisponiveis">0 / 50</div></div>
-      <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">11.95148-8495</div></div>
+      <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">(11) 95148-8495</div></div>
     </section>
 
     <div class="manto-banner">🏆 O GANHADOR ESCOLHE SEU MANTO 🏆</div>
@@ -279,11 +279,53 @@
     }
 
     function buildConclusionCode(numeros, nome, statusLabel) {
-      const numsPart = Array.isArray(numeros) ? numeros.join("-") : String(numeros || "00");
+      const numsList = Array.isArray(numeros) ? numeros : [numeros || "00"];
+      const numsPart = numsList.map(n => String(n).padStart(2, "0")).join("-");
       const cleanNome = String(nome || "TD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "TD";
       const tag = statusLabel === "pago" ? "PG" : "RS";
       const seed = (numsPart + cleanNome + tag).split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 99999, 10007);
       return `TD-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
+    }
+
+    function getBuyerRelatedCotas(cota) {
+      if (!cota || (!cota.telefone && !cota.nome)) return cota ? [cota] : [];
+      const total = Math.min(100, Math.max(1, Number(state.config.total_numeros || 50)));
+      const visiveis = state.cotas.slice(0, total);
+      const targetPhone = String(cota.telefone || "").replace(/\D/g, "");
+      const targetName = String(cota.nome || "").trim().toLowerCase();
+
+      const matches = visiveis.filter(item => {
+        if (item.status === "livre") return false;
+        const itemPhone = String(item.telefone || "").replace(/\D/g, "");
+        const itemName = String(item.nome || "").trim().toLowerCase();
+        if (targetPhone && itemPhone && targetPhone === itemPhone) return true;
+        if (!targetPhone && targetName && itemName && targetName === itemName) return true;
+        return false;
+      });
+
+      if (!matches.some(m => m.numero === cota.numero)) {
+        matches.push(cota);
+      }
+      return matches.sort((a, b) => a.numero - b.numero);
+    }
+
+    function getSamePurchaseBatchCotas(cota, allBuyerCotas) {
+      if (!cota || !Array.isArray(allBuyerCotas) || allBuyerCotas.length <= 1) {
+        return allBuyerCotas || (cota ? [cota] : []);
+      }
+      const baseTs = cota.atualizado_em ? Date.parse(cota.atualizado_em) : NaN;
+      if (!Number.isFinite(baseTs)) {
+        const sameStatus = allBuyerCotas.filter(x => x.status === cota.status);
+        return sameStatus.length ? sameStatus : [cota];
+      }
+      // Agrupa cotas compradas no mesmo pedido (intervalo de até 2 minutos)
+      const batch = allBuyerCotas.filter(item => {
+        const itemTs = item.atualizado_em ? Date.parse(item.atualizado_em) : NaN;
+        if (!Number.isFinite(itemTs)) return item.numero === cota.numero;
+        return Math.abs(itemTs - baseTs) <= 120000;
+      });
+      if (!batch.some(x => x.numero === cota.numero)) batch.push(cota);
+      return batch.sort((a, b) => a.numero - b.numero);
     }
 
     function getDefaultLogoSvgString() {
@@ -343,7 +385,7 @@
         ctx.fillText(`Participante: ${dados.nome}`, 52, 196);
         ctx.fillText(`WhatsApp: ${dados.telefone}`, 52, 234);
         ctx.fillText(`Números Reservados: ${dados.numeros}`, 52, 272);
-        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}`, 52, 310);
+        ctx.fillText(`Valor Total: R$ ${dados.valorTotal}  |  Chave PIX: ${dados.pix}`, 52, 310);
 
         ctx.fillStyle = "#1a2130";
         ctx.fillRect(52, 336, canvas.width - 104, 54);
@@ -433,6 +475,38 @@
       sb: null
     };
 
+    async function confirmBatchCotasAsPaid(numerosList, nomeFinal, foneFinal) {
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
+      if (!Array.isArray(numerosList) || !numerosList.length) return;
+
+      const batchTs = new Date().toISOString();
+      for (const num of numerosList) {
+        const { error } = await state.sb.from("cotas_sorteio").upsert({
+          numero: num,
+          status: "pago",
+          nome: nomeFinal,
+          telefone: foneFinal,
+          atualizado_em: batchTs
+        });
+        if (error) {
+          setAdminNote(`Erro ao confirmar cota #${num}: ` + error.message, true);
+          return;
+        }
+      }
+
+      await pullFromSupabase();
+      const principal = state.cotas.find(x => x.numero === numerosList[0]) || {
+        numero: numerosList[0],
+        status: "pago",
+        nome: nomeFinal,
+        telefone: foneFinal,
+        atualizado_em: batchTs
+      };
+      loadCotaIntoAdminFields(principal, "pago");
+      const codLote = buildConclusionCode(numerosList, nomeFinal, "pago");
+      setAdminNote(`✅ Lote de ${numerosList.length} cota(s) (${numerosList.map(n => "#" + String(n).padStart(2, "0")).join(", ")}) confirmado como PAGO! Código: ${codLote}`);
+    }
+
     function loadCotaIntoAdminFields(cota, overrideStatus = null) {
       if (!cota) return;
       const statusAtual = overrideStatus || cota.status || "livre";
@@ -450,46 +524,124 @@
         return;
       }
 
+      const todasDoComprador = getBuyerRelatedCotas(cota);
+      const loteAtual = getSamePurchaseBatchCotas(cota, todasDoComprador);
+
+      const loteNumeros = loteAtual.map(x => x.numero);
+      const loteNumsFormatados = loteNumeros.map(n => `#${String(n).padStart(2, "0")}`).join(", ");
+      const loteNumsSimples = loteNumeros.map(n => String(n).padStart(2, "0")).join(", ");
+      const valorLote = (loteNumeros.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const codigoLote = buildConclusionCode(loteNumeros, cota.nome, statusAtual);
+
+      const todasNumeros = todasDoComprador.map(x => x.numero);
+      const todasNumsFormatados = todasNumeros.map(n => `#${String(n).padStart(2, "0")}`).join(", ");
+      const valorTodas = (todasNumeros.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
+      const codigoTodas = buildConclusionCode(todasNumeros, cota.nome, statusAtual);
+
       const numFormatado = String(cota.numero).padStart(2, "0");
       const nomeExibir = cota.nome || "Não informado";
       const foneExibir = cota.telefone || "Não informado";
-      const codigo = buildConclusionCode([cota.numero], cota.nome, statusAtual);
+
+      const temComprasAnterioresSeparadas = todasNumeros.length > loteNumeros.length;
+      const pendentesLote = loteAtual.filter(x => x.status !== "pago");
+
+      let resumoComprasHtml = "";
+      if (loteNumeros.length > 1) {
+        resumoComprasHtml += `<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.35);">
+          📦 <strong>Esta compra / lote (${loteNumeros.length} cotas):</strong> ${loteNumsFormatados} • Valor deste lote: <strong>R$ ${valorLote}</strong>
+        </div>`;
+      }
+      if (temComprasAnterioresSeparadas) {
+        resumoComprasHtml += `<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);font-size:12px;">
+          🗂️ <strong>Histórico total deste comprador (${todasNumeros.length} cotas em pedidos separados):</strong> ${todasNumsFormatados} • Total acumulado: <strong>R$ ${valorTodas}</strong>
+        </div>`;
+      }
 
       preview.classList.remove("hidden");
 
       if (statusAtual === "pago") {
         preview.classList.add("paid");
         const zapBuyer = normalizeWhatsAppBR(cota.telefone);
-        const msgConfirmacao = encodeURIComponent(
+
+        const tituloLoteZap = loteNumeros.length > 1 ? `Cotas desta compra (${loteNumeros.length}):` : "Cota desta compra:";
+        const msgLote = encodeURIComponent(
           `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
-          `Olá, *${nomeExibir}*! Sua participação no sorteio oficial foi validada pelos administradores.\n\n` +
-          `🎟️ *Cota Confirmada:* #${numFormatado}\n` +
-          `🔐 *Código de Conclusão:* \`${codigo}\`\n` +
+          `Olá, *${nomeExibir}*! O pagamento referente à sua compra no sorteio oficial foi validado pelos administradores.\n\n` +
+          `🎟️ *${tituloLoteZap}* ${loteNumsFormatados}\n` +
+          `💰 *Valor Confirmado:* R$ ${valorLote}\n` +
+          `🔐 *Código de Conclusão:* \`${codigoLote}\`\n` +
           `🏆 *Premiação:* O ganhador escolhe seu manto!\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🍀 *Boa sorte no sorteio!*`
         );
-        const btnZap = cota.telefone
-          ? `<div style="margin-top:8px;"><a href="https://wa.me/${zapBuyer}?text=${msgConfirmacao}" target="_blank" rel="noopener" style="display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:12px;">📲 Enviar Confirmação Oficial e Boa Sorte no WhatsApp</a></div>`
+
+        const msgGeral = encodeURIComponent(
+          `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
+          `Olá, *${nomeExibir}*! Suas cotas no sorteio oficial estão confirmadas.\n\n` +
+          `🎟️ *Todas as suas cotas (${todasNumeros.length}):* ${todasNumsFormatados}\n` +
+          `💰 *Valor Total:* R$ ${valorTodas}\n` +
+          `🔐 *Código de Conclusão:* \`${codigoTodas}\`\n` +
+          `🏆 *Premiação:* O ganhador escolhe seu manto!\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `🍀 *Boa sorte no sorteio!*`
+        );
+
+        const btnConfirmarLote = pendentesLote.length > 0
+          ? `<button id="btnConfirmBatchOnly" type="button" class="amber" style="padding:8px 12px;font-size:12px;">✅ Confirmar este lote (${loteNumsSimples}) como PAGO</button>`
+          : "";
+
+        const btnZapLote = cota.telefone
+          ? `<a href="https://wa.me/${zapBuyer}?text=${msgLote}" target="_blank" rel="noopener" style="display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:12px;">📲 Enviar Boa Sorte desta compra (${loteNumsSimples}) no WhatsApp</a>`
+          : "";
+
+        const btnZapGeral = (cota.telefone && temComprasAnterioresSeparadas)
+          ? `<a href="https://wa.me/${zapBuyer}?text=${msgGeral}" target="_blank" rel="noopener" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:12px;">📲 Enviar Resumo Geral (${todasNumeros.length} cotas)</a>`
           : "";
 
         preview.innerHTML = `
           <strong style="color:#4ade80;">✅ Cota #${numFormatado} • Status: PAGO (Pagamento Confirmado!)</strong><br />
           Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
-          Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
+          ${resumoComprasHtml}
+          Código de Conclusão desta compra: <span class="receipt-code">${codigoLote}</span><br />
           <span style="color:#4ade80;font-weight:700;">🍀 Pagamento conferido com sucesso! Boa sorte no sorteio — o ganhador escolhe seu manto!</span>
-          ${btnZap}
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            ${btnConfirmarLote}
+            ${btnZapLote}
+            ${btnZapGeral}
+          </div>
         `;
+
+        const btnBatchEl = document.getElementById("btnConfirmBatchOnly");
+        if (btnBatchEl) {
+          btnBatchEl.addEventListener("click", () => {
+            confirmBatchCotasAsPaid(loteNumeros, cota.nome || "", cota.telefone || "");
+          });
+        }
       } else if (statusAtual === "reservado") {
         preview.classList.remove("paid");
+        const btnConfirmarLote = loteNumeros.length > 1
+          ? `<div style="margin-top:8px;"><button id="btnConfirmBatchOnly" type="button" class="green" style="padding:8px 12px;font-size:12px;">✅ Confirmar este lote (${loteNumsSimples}) como PAGO</button></div>`
+          : "";
+
         preview.innerHTML = `
           <strong style="color:#fbbf24;">⏳ Cota #${numFormatado} • Status: RESERVADO</strong><br />
           Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
-          Código de Conclusão: <span class="receipt-code">${codigo}</span><br />
+          ${resumoComprasHtml}
+          Código de Conclusão desta compra: <span class="receipt-code">${codigoLote}</span><br />
           Aguardando comprovante de pagamento, para confirmação de reserva.
+          ${btnConfirmarLote}
         `;
+
+        const btnBatchEl = document.getElementById("btnConfirmBatchOnly");
+        if (btnBatchEl) {
+          btnBatchEl.addEventListener("click", () => {
+            confirmBatchCotasAsPaid(loteNumeros, cota.nome || "", cota.telefone || "");
+          });
+        }
       } else {
         preview.classList.remove("paid");
         preview.innerHTML = `
@@ -510,7 +662,8 @@
         numero: i + 1,
         status: "livre",
         nome: "",
-        telefone: ""
+        telefone: "",
+        atualizado_em: null
       }));
     }
 
@@ -653,7 +806,7 @@
       document.getElementById("valCota").textContent = `R$ ${Number(state.config.valor_cota || 0).toFixed(2).replace(".", ",")}`;
       document.getElementById("valData").textContent = state.config.data_sorteio || "SÁB • 20H";
       document.getElementById("valDisponiveis").textContent = `${livres} / ${total}`;
-      document.getElementById("valPix").textContent = state.config.chave_pix || "11.95148-8495";
+      document.getElementById("valPix").textContent = state.config.chave_pix || "(11) 95148-8495";
 
       const winEl = document.getElementById("winnerBanner");
       if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
@@ -832,10 +985,11 @@
 
       const numsReservados = [...state.selected];
       const codigoConclusao = buildConclusionCode(numsReservados, nome, "reservado");
+      const batchTs = new Date().toISOString();
 
       for (const num of numsReservados) {
         const { error } = await state.sb.from("cotas_sorteio").upsert({
-          numero: num, status: "reservado", nome, telefone, atualizado_em: new Date().toISOString()
+          numero: num, status: "reservado", nome, telefone, atualizado_em: batchTs
         });
         if (error) return alert("Erro ao registrar reserva online: " + error.message);
       }
@@ -936,26 +1090,34 @@
       const nomeFinal = nomeDigitado || item.nome || "";
       const foneFinal = foneDigitado || item.telefone || "";
       const status = document.getElementById("admStatus").value;
+      const preservedTs = item.atualizado_em || new Date().toISOString();
 
       const { error } = await state.sb.from("cotas_sorteio").upsert({
         numero,
         status,
         nome: status === "livre" ? "" : nomeFinal,
         telefone: status === "livre" ? "" : foneFinal,
-        atualizado_em: new Date().toISOString()
+        atualizado_em: status === "livre" ? new Date().toISOString() : preservedTs
       });
       if (error) {
         setAdminNote("Erro ao atualizar cota online: " + error.message, true);
         return;
       }
       await pullFromSupabase();
-      const atualizada = state.cotas.find(c => c.numero === numero) || { numero, status, nome: nomeFinal, telefone: foneFinal };
+      const atualizada = state.cotas.find(c => c.numero === numero) || {
+        numero,
+        status,
+        nome: nomeFinal,
+        telefone: foneFinal,
+        atualizado_em: preservedTs
+      };
       loadCotaIntoAdminFields(atualizada, status);
-      const cod = buildConclusionCode([numero], atualizada.nome, status);
+      const lote = getSamePurchaseBatchCotas(atualizada, getBuyerRelatedCotas(atualizada));
+      const cod = buildConclusionCode(lote.map(x => x.numero), atualizada.nome, status);
       if (status === "pago") {
-        setAdminNote(`✅ Cota #${numero} confirmada como PAGO! Código: ${cod} • Boa sorte!`);
+        setAdminNote(`✅ Cota #${numero} confirmada como PAGO! Código do lote: ${cod} • Boa sorte!`);
       } else {
-        setAdminNote(`Cota #${numero} atualizada para ${status} • Código: ${cod}`);
+        setAdminNote(`Cota #${numero} atualizada para ${status} • Código do lote: ${cod}`);
       }
     });
 
