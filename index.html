@@ -3,97 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Família TD Multimarcas • Sorteio de Camisas</title>
+  <title>Veste Nobre • Moda em Família • Sorteio de Camisas</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0b0e14;
-      --card: #131822;
-      --card-2: #1a2130;
+      --bg: #090c12;
+      --card: #111622;
+      --card-2: #171f30;
       --text: #f3f6fb;
       --muted: #9aa6bd;
       --gold: #d4af37;
-      --gold-2: #f0d26e;
+      --gold-2: #f2d472;
       --green: #16a34a;
       --amber: #d97706;
       --red: #dc2626;
-      --border: rgba(212, 175, 55, 0.25);
+      --border: rgba(212, 175, 55, 0.26);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
     .container { max-width: 1060px; margin: 0 auto; }
     .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      background: linear-gradient(135deg, #121722, #1b2232); border: 1px solid var(--border);
-      border-radius: 16px; padding: 16px 20px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      background: linear-gradient(135deg, #0e1320, #161e31); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 22px; margin-bottom: 20px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 15px; }
     .logo-wrap {
-      width: 66px; height: 66px; border-radius: 16px; padding: 4px;
+      width: 68px; height: 68px; border-radius: 16px; padding: 4px;
       background: linear-gradient(145deg, #f5dc82, #b88b1e);
-      box-shadow: 0 0 22px rgba(212, 175, 55, 0.28);
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.3);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
     }
-    .logo-wrap img, .logo-wrap svg { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 12px; background: #fff; }
-    .brand h1 { font-size: 18px; color: var(--gold-2); letter-spacing: 0.5px; }
-    .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .logo-wrap img, .logo-wrap svg { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 12px; background: #141416; }
+    .brand h1 { font-size: 20px; font-weight: 900; color: var(--gold-2); letter-spacing: 0.8px; }
+    .brand p { font-size: 13px; color: var(--muted); margin-top: 3px; }
     .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
     }
     .badge.ok { color: #4ade80; border-color: rgba(74, 222, 128, 0.35); background: rgba(22, 163, 74, 0.14); }
     .badge.warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(217, 119, 6, 0.14); }
     button, input, select {
-      border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 11px; border: 1px solid rgba(255,255,255,0.14);
       background: var(--card-2); color: var(--text); padding: 10px 14px; font-size: 14px;
     }
     button { cursor: pointer; font-weight: 700; transition: 0.15s ease; }
-    button:hover { filter: brightness(1.08); }
-    button.gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #0b0e14; border: none; }
+    button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    button.gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #090c12; border: none; }
     button.green { background: var(--green); color: #fff; border: none; }
     button.amber { background: var(--amber); color: #fff; border: none; }
     button.red { background: var(--red); color: #fff; border: none; }
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
     }
-    .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
     .card .val { font-size: 22px; font-weight: 800; color: var(--gold-2); margin-top: 6px; }
     .manto-banner {
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(26, 33, 48, 0.95));
-      border: 1px solid var(--gold); border-radius: 12px; padding: 12px 16px;
-      margin-bottom: 12px; text-align: center; font-weight: 900; font-size: 15px;
-      letter-spacing: 0.6px; color: var(--gold-2);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(23, 31, 48, 0.96));
+      border: 1px solid var(--gold); border-radius: 14px; padding: 13px 18px;
+      margin-bottom: 14px; text-align: center; font-weight: 900; font-size: 14px;
+      letter-spacing: 0.7px; color: var(--gold-2); text-transform: uppercase;
     }
-    .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .jersey-card {
-      background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; overflow: hidden;
-      display: flex; flex-direction: column; cursor: pointer; transition: 0.15s ease;
+      background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column; cursor: pointer; transition: 0.18s ease;
     }
     .jersey-card.chosen-manto {
       border: 2px solid var(--gold-2);
-      box-shadow: 0 0 22px rgba(240, 210, 110, 0.25);
-      background: linear-gradient(160deg, rgba(212, 175, 55, 0.14), var(--card));
+      box-shadow: 0 0 24px rgba(242, 212, 114, 0.25);
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.13), var(--card));
     }
     .jersey-photo-box {
-      width: 100%; height: 180px; background: #0e131c; display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 185px; background: #0d121b; display: flex; align-items: center; justify-content: center;
       overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.08);
     }
     .jersey-photo-box img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
     .jersey-card .info {
-      padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .jersey-meta { min-width: 0; }
     .jersey-card .title { font-weight: 800; font-size: 14px; color: var(--text); }
     .jersey-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .manto-choice-bar {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px 16px; margin-bottom: 18px;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end;
     }
     .manto-choice-bar label {
-      display: block; font-size: 12px; font-weight: 800; color: var(--gold-2); margin-bottom: 5px;
+      display: block; font-size: 12px; font-weight: 800; color: var(--gold-2); margin-bottom: 6px;
     }
     .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -108,21 +110,21 @@
       padding: 12px 6px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 14px;
       border: 1px solid rgba(255,255,255,0.12); background: var(--card-2); cursor: pointer; user-select: none;
     }
-    .cota.selected { outline: 2px solid var(--gold-2); background: rgba(212, 175, 55, 0.2); }
+    .cota.selected { outline: 2px solid var(--gold-2); background: rgba(212, 175, 55, 0.22); }
     .cota.reservado { background: rgba(217, 119, 6, 0.25); border-color: var(--amber); color: #fcd34d; }
     .cota.pago { background: rgba(22, 163, 74, 0.28); border-color: var(--green); color: #86efac; }
     .cota small { display: block; font-size: 10px; font-weight: 600; opacity: 0.85; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-bottom: 20px; }
     .panel h2 { font-size: 16px; color: var(--gold-2); margin-bottom: 12px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .hidden { display: none !important; }
     .winner-box {
-      background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(22,163,74,0.14));
-      border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 18px;
+      background: linear-gradient(135deg, rgba(212,175,55,0.2), rgba(22,163,74,0.15));
+      border: 1px solid var(--gold); border-radius: 16px; padding: 18px; margin-bottom: 20px;
     }
     .receipt-box {
-      background: linear-gradient(135deg, rgba(26, 33, 48, 0.96), rgba(19, 24, 34, 0.98));
-      border: 1px solid var(--gold); border-radius: 14px; padding: 16px; margin-top: 14px;
+      background: linear-gradient(135deg, rgba(23, 31, 48, 0.96), rgba(17, 22, 34, 0.98));
+      border: 1px solid var(--gold); border-radius: 16px; padding: 16px; margin-top: 14px;
       font-size: 13px; line-height: 1.6;
     }
     .receipt-box.paid {
@@ -133,11 +135,11 @@
       margin-bottom: 10px; border-bottom: 1px solid rgba(212, 175, 55, 0.25);
     }
     .receipt-logo {
-      width: 52px; height: 52px; border-radius: 12px; padding: 3px;
+      width: 54px; height: 54px; border-radius: 12px; padding: 4px;
       background: linear-gradient(145deg, #f5dc82, #b88b1e);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
     }
-    .receipt-logo img, .receipt-logo svg { width: 100%; height: 100%; object-fit: contain; border-radius: 9px; background: #fff; }
+    .receipt-logo img, .receipt-logo svg { width: 100%; height: 100%; object-fit: contain; border-radius: 9px; background: #141416; }
     .receipt-code {
       display: inline-block; background: rgba(0,0,0,0.4); border: 1px solid var(--gold);
       color: var(--gold-2); font-weight: 900; padding: 3px 9px; border-radius: 6px; margin: 4px 0;
@@ -228,13 +230,13 @@
 </head>
 <body>
   <!-- Modal QR Code de Acesso Rápido -->
-  <div id="qrModalOverlay" class="qr-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="QR Code do Sorteio">
+  <div id="qrModalOverlay" class="qr-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="QR Code Veste Nobre">
     <div class="qr-modal-card">
-      <div class="winner-pop-tag" style="margin-bottom:8px;">📱 ACESSO RÁPIDO VIA QR CODE</div>
-      <h2 style="font-size:17px;color:var(--gold-2);">Família TD Multimarcas</h2>
-      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Aponte a câmera do celular para escolher seus números</p>
+      <div class="winner-pop-tag" style="margin-bottom:8px;">📱 ACESSO RÁPIDO • VESTE NOBRE</div>
+      <h2 style="font-size:17px;color:var(--gold-2);">Veste Nobre • Moda em Família</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Aponte a câmera do celular para participar do sorteio</p>
       <div class="qr-box-white">
-        <img id="qrCodeImg" alt="QR Code de acesso ao sorteio" crossorigin="anonymous" />
+        <img id="qrCodeImg" alt="QR Code de acesso ao sorteio Veste Nobre" crossorigin="anonymous" />
       </div>
       <div id="qrUrlText" class="qr-url-pill"></div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
@@ -249,7 +251,7 @@
   <div id="winnerStageOverlay" class="winner-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Temos um Vencedor">
     <canvas id="fireworksCanvas"></canvas>
     <div class="winner-stage-card">
-      <div class="winner-pop-tag">🎆 TEMOS UM VENCEDOR 🎆</div>
+      <div class="winner-pop-tag">🎆 TEMOS UM VENCEDOR • VESTE NOBRE 🎆</div>
       <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Cota Sorteada</div>
       <div id="stageWinnerNumber" class="winner-number-big">#00</div>
       <div id="stageWinnerName" class="winner-name-big">Vencedor</div>
@@ -265,9 +267,9 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas"></div>
+        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Veste Nobre • Moda em Família"></div>
         <div>
-          <h1>FAMÍLIA TD MULTIMARCAS</h1>
+          <h1>VESTE NOBRE • MODA EM FAMÍLIA</h1>
           <p id="subtituloSorteio">Sorteio Oficial de Camisas • O ganhador escolhe apenas 1 camisa entre as 4</p>
         </div>
       </div>
@@ -280,7 +282,7 @@
 
     <div id="adminAuthBox" class="auth-box hidden">
       <div>
-        <strong style="color:var(--gold-2);">Acesso Administrativo</strong>
+        <strong style="color:var(--gold-2);">Acesso Administrativo • Veste Nobre</strong>
         <p style="font-size:13px;color:var(--muted);">Digite seu PIN de administrador.</p>
         <div id="authFeedback" class="auth-msg"></div>
       </div>
@@ -329,7 +331,7 @@
     </section>
 
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha seus números • O ganhador escolhe apenas 1 camisa entre as 4</h2>
+      <h2>Escolha seus números • Veste Nobre • Moda em Família</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
         <span><i class="dot reservado"></i> Reservado (aguardando comprovante)</span>
@@ -347,11 +349,11 @@
 
     <section class="panel hidden" id="adminPanel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <h2 style="margin:0;">Painel Administrativo • Família TD Multimarcas</h2>
+        <h2 style="margin:0;">Painel Administrativo • Veste Nobre • Moda em Família</h2>
         <button id="btnLogoutAdmin" type="button" class="red">Sair do Admin</button>
       </div>
 
-      <h2>Logo da Empresa (Sincronizado Online)</h2>
+      <h2>Logo da Marca (Sincronizado Online)</h2>
       <div class="form-row" style="margin-bottom:14px;">
         <div>
           <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Enviar arquivo do Logo</label>
@@ -449,7 +451,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "qrcode-sorteio-familia-td.png";
+        a.download = "qrcode-veste-nobre.png";
         a.click();
         URL.revokeObjectURL(url);
       } catch (_) {
@@ -513,7 +515,7 @@
       const tamanhoDestaque = info.tamanho || "M";
 
       return encodeURIComponent(
-        `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+        `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `👕 *MANTO ESCOLHIDO NO SORTEIO:* *${mantoDestaque}*\n` +
         `📏 *TAMANHO:* *${tamanhoDestaque}*\n` +
@@ -567,7 +569,7 @@
 
     function spawnSingleFireworkBurst(canvas) {
       if (!canvas) return;
-      const palette = ["#f0d26e", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
+      const palette = ["#f2d472", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
       const cx = canvas.width * (0.15 + Math.random() * 0.7);
       const cy = canvas.height * (0.14 + Math.random() * 0.42);
       const baseColor = palette[Math.floor(Math.random() * palette.length)];
@@ -707,10 +709,10 @@
     function buildConclusionCode(numeros, nome, statusLabel) {
       const numsList = Array.isArray(numeros) ? numeros : [numeros || "00"];
       const numsPart = numsList.map(n => String(n).padStart(2, "0")).join("-");
-      const cleanNome = String(nome || "TD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "TD";
+      const cleanNome = String(nome || "VN").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "VN";
       const tag = statusLabel === "pago" ? "PG" : "RS";
       const seed = (numsPart + cleanNome + tag).split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 99999, 10007);
-      return `TD-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
+      return `VN-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
     }
 
     function getBuyerRelatedCotas(cota) {
@@ -754,18 +756,27 @@
     }
 
     function getDefaultLogoSvgString() {
-      return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <rect width="100" height="100" rx="14" fill="#ffffff" />
-        <rect x="4" y="4" width="92" height="92" rx="11" fill="none" stroke="#c89b28" stroke-width="3" />
-        <path d="M28 28 L37 18 L50 27 L63 18 L72 28 L66 34 L34 34 Z" fill="#c89b28" />
-        <text x="50" y="64" text-anchor="middle" font-size="34" font-weight="900" fill="#101520" letter-spacing="-1">TD</text>
-        <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#9c7212" letter-spacing="1.5">MULTIMARCAS</text>
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="120" rx="16" fill="#141416" />
+        <defs>
+          <linearGradient id="vnGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f5dc82" />
+            <stop offset="50%" stop-color="#d4af37" />
+            <stop offset="100%" stop-color="#a87c18" />
+          </linearGradient>
+        </defs>
+        <path d="M30 46 L23 27 L43 38 L60 20 L77 38 L97 27 L90 46 Z" fill="url(#vnGold)" stroke="#f5dc82" stroke-width="1.5" />
+        <rect x="30" y="48" width="60" height="8" rx="3" fill="url(#vnGold)" />
+        <line x1="22" y1="63" x2="98" y2="63" stroke="#d4af37" stroke-width="1.5" opacity="0.8" />
+        <text x="60" y="81" text-anchor="middle" font-size="14" font-weight="900" fill="#f8fafc" letter-spacing="1.2">VESTE NOBRE</text>
+        <line x1="26" y1="88" x2="94" y2="88" stroke="#d4af37" stroke-width="1.2" opacity="0.7" />
+        <text x="60" y="102" text-anchor="middle" font-size="8.5" font-weight="800" fill="#f2d472" letter-spacing="1.6">MODA EM FAMÍLIA</text>
       </svg>`;
     }
 
     function getLogoHtml() {
       if (state.config.logo_img) {
-        return `<img src="${state.config.logo_img}" alt="Logo Família TD Multimarcas" />`;
+        return `<img src="${state.config.logo_img}" alt="Logo Veste Nobre • Moda em Família" />`;
       }
       return getDefaultLogoSvgString();
     }
@@ -781,25 +792,25 @@
       canvas.height = 520;
       const ctx = canvas.getContext("2d");
 
-      ctx.fillStyle = "#0b0e14";
+      ctx.fillStyle = "#090c12";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.strokeStyle = "#d4af37";
       ctx.lineWidth = 4;
       ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-      ctx.fillStyle = "#131822";
+      ctx.fillStyle = "#111622";
       ctx.fillRect(32, 32, canvas.width - 64, 118);
 
       const logoImg = new Image();
       logoImg.onload = () => {
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = "#141416";
         ctx.fillRect(52, 46, 90, 90);
         ctx.drawImage(logoImg, 54, 48, 86, 86);
 
-        ctx.fillStyle = "#f0d26e";
+        ctx.fillStyle = "#f2d472";
         ctx.font = "bold 28px Arial, sans-serif";
-        ctx.fillText("FAMÍLIA TD MULTIMARCAS", 162, 84);
+        ctx.fillText("VESTE NOBRE • MODA EM FAMÍLIA", 162, 84);
 
         ctx.fillStyle = "#9aa6bd";
         ctx.font = "18px Arial, sans-serif";
@@ -812,12 +823,12 @@
         ctx.fillText(`Números Reservados: ${dados.numeros}`, 52, 272);
         ctx.fillText(`Valor Total: R$ ${dados.valorTotal}  |  Chave PIX: ${dados.pix}`, 52, 310);
 
-        ctx.fillStyle = "#1a2130";
+        ctx.fillStyle = "#171f30";
         ctx.fillRect(52, 336, canvas.width - 104, 54);
         ctx.strokeStyle = "#d4af37";
         ctx.lineWidth = 2;
         ctx.strokeRect(52, 336, canvas.width - 104, 54);
-        ctx.fillStyle = "#f0d26e";
+        ctx.fillStyle = "#f2d472";
         ctx.font = "bold 22px monospace";
         ctx.fillText(`CÓDIGO DE CONCLUSÃO: ${dados.codigo}`, 72, 370);
 
@@ -839,9 +850,9 @@
 
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
-        <rect width="400" height="240" fill="#121722"/>
-        <rect x="14" y="14" width="372" height="212" rx="14" fill="#182030" stroke="${corFaixa}" stroke-width="2"/>
-        <path d="M150 54 L182 40 L218 40 L250 54 L276 86 L252 104 L236 86 L236 184 L164 184 L164 86 L148 104 L124 86 Z" fill="${corTopo}" stroke="#0b0e14" stroke-width="3"/>
+        <rect width="400" height="240" fill="#111622"/>
+        <rect x="14" y="14" width="372" height="212" rx="14" fill="#171f30" stroke="${corFaixa}" stroke-width="2"/>
+        <path d="M150 54 L182 40 L218 40 L250 54 L276 86 L252 104 L236 86 L236 184 L164 184 L164 86 L148 104 L124 86 Z" fill="${corTopo}" stroke="#090c12" stroke-width="3"/>
         <rect x="164" y="110" width="72" height="18" fill="${corFaixa}" opacity="0.85"/>
         <text x="200" y="206" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#f3f6fb">${titulo}</text>
         <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9aa6bd">${subtitulo}</text>
@@ -852,7 +863,7 @@
     const CAMISAS_PADRAO = [
       { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
       { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
-      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f0d26e") },
+      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f2d472") },
       { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
     ];
 
@@ -1002,7 +1013,7 @@
 
         const tituloLoteZap = loteNumeros.length > 1 ? `Cotas desta compra (${loteNumeros.length}):` : "Cota desta compra:";
         const msgLote = encodeURIComponent(
-          `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+          `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
           `Olá, *${nomeExibir}*! O pagamento referente à sua compra no sorteio oficial foi validado pelos administradores.\n\n` +
@@ -1015,7 +1026,7 @@
         );
 
         const msgGeral = encodeURIComponent(
-          `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+          `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
           `Olá, *${nomeExibir}*! Suas cotas no sorteio oficial estão confirmadas.\n\n` +
@@ -1046,7 +1057,7 @@
           : "";
 
         const btnZapManto = zapBuyer
-          ? `<a href="https://wa.me/${zapBuyer}?text=${msgMantoDireto}" target="_blank" rel="noopener" style="display:inline-block;background:var(--gold);color:#0b0e14;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:8px;font-size:12px;">👕 Enviar Mensagem do Manto Escolhido</a>`
+          ? `<a href="https://wa.me/${zapBuyer}?text=${msgMantoDireto}" target="_blank" rel="noopener" style="display:inline-block;background:var(--gold);color:#090c12;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:8px;font-size:12px;">👕 Enviar Mensagem do Manto Escolhido</a>`
           : "";
 
         preview.innerHTML = `
@@ -1502,7 +1513,7 @@
         <div class="receipt-header">
           <div class="receipt-logo">${getLogoHtml()}</div>
           <div>
-            <strong style="color:var(--gold-2);font-size:15px;">FAMÍLIA TD MULTIMARCAS • RESERVA REGISTRADA</strong><br />
+            <strong style="color:var(--gold-2);font-size:15px;">VESTE NOBRE • MODA EM FAMÍLIA • RESERVA REGISTRADA</strong><br />
             <span style="font-size:12px;color:var(--muted);">O ganhador escolhe apenas 1 camisa entre as 4</span>
           </div>
         </div>
@@ -1522,7 +1533,7 @@
       }
 
       const msg = encodeURIComponent(
-        `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
+        `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
         `_Sorteio Oficial de Camisas_\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `📋 *COMPROVANTE DE RESERVA*\n\n` +
