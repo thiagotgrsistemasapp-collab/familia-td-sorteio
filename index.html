@@ -152,6 +152,30 @@
     .auth-msg { font-size: 12px; color: #fbbf24; margin-top: 4px; }
     .status-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
+    /* Modal QR Code */
+    .qr-modal-overlay {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(7, 10, 16, 0.88); backdrop-filter: blur(5px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .qr-modal-card {
+      max-width: 420px; width: 100%;
+      background: linear-gradient(155deg, #161d2b, #0f141e);
+      border: 2px solid var(--gold); border-radius: 22px; padding: 24px 20px;
+      text-align: center; box-shadow: 0 0 40px rgba(212, 175, 55, 0.28);
+    }
+    .qr-box-white {
+      background: #ffffff; padding: 14px; border-radius: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin: 14px 0; border: 3px solid var(--gold-2);
+    }
+    .qr-box-white img { width: 220px; height: 220px; display: block; }
+    .qr-url-pill {
+      font-size: 12px; color: var(--gold-2); background: rgba(255,255,255,0.06);
+      padding: 8px 10px; border-radius: 8px; word-break: break-all; margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
     /* Tela de celebração do vencedor com fogos */
     .winner-stage-overlay {
       position: fixed; inset: 0; z-index: 9999;
@@ -203,6 +227,25 @@
   </style>
 </head>
 <body>
+  <!-- Modal QR Code de Acesso Rápido -->
+  <div id="qrModalOverlay" class="qr-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="QR Code do Sorteio">
+    <div class="qr-modal-card">
+      <div class="winner-pop-tag" style="margin-bottom:8px;">📱 ACESSO RÁPIDO VIA QR CODE</div>
+      <h2 style="font-size:17px;color:var(--gold-2);">Família TD Multimarcas</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Aponte a câmera do celular para escolher seus números</p>
+      <div class="qr-box-white">
+        <img id="qrCodeImg" alt="QR Code de acesso ao sorteio" crossorigin="anonymous" />
+      </div>
+      <div id="qrUrlText" class="qr-url-pill"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnDownloadQr" type="button" class="gold">📥 Baixar QR Code</button>
+        <button id="btnCopyQrLink" type="button" class="green">📋 Copiar Link</button>
+        <button id="btnCloseQr" type="button" class="red">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela de Celebração do Vencedor -->
   <div id="winnerStageOverlay" class="winner-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Temos um Vencedor">
     <canvas id="fireworksCanvas"></canvas>
     <div class="winner-stage-card">
@@ -230,6 +273,7 @@
       </div>
       <div class="actions">
         <span id="statusSync" class="badge warn">Conectando...</span>
+        <button id="btnOpenQr" type="button" class="amber">📱 QR Code</button>
         <button id="btnAdminToggle" type="button" class="gold">🔒 Admin</button>
       </div>
     </header>
@@ -368,6 +412,51 @@
       el.style.color = isError ? "#f87171" : "#4ade80";
     }
 
+    // QR Code do link atual da plataforma (funciona no GitHub Pages e no domínio próprio)
+    function getPublicShareUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function openQrModal() {
+      const shareUrl = getPublicShareUrl();
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=10&data=${encodeURIComponent(shareUrl)}`;
+      document.getElementById("qrCodeImg").src = qrApiUrl;
+      document.getElementById("qrUrlText").textContent = shareUrl;
+      document.getElementById("qrModalOverlay").classList.remove("hidden");
+    }
+
+    function closeQrModal() {
+      document.getElementById("qrModalOverlay").classList.add("hidden");
+    }
+
+    document.getElementById("btnOpenQr").addEventListener("click", openQrModal);
+    document.getElementById("btnCloseQr").addEventListener("click", closeQrModal);
+    document.getElementById("btnCopyQrLink").addEventListener("click", async () => {
+      const shareUrl = getPublicShareUrl();
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        alert("Link copiado: " + shareUrl);
+      } catch (_) {
+        prompt("Copie o link abaixo:", shareUrl);
+      }
+    });
+    document.getElementById("btnDownloadQr").addEventListener("click", async () => {
+      const shareUrl = getPublicShareUrl();
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=16&data=${encodeURIComponent(shareUrl)}`;
+      try {
+        const res = await fetch(qrApiUrl);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "qrcode-sorteio-familia-td.png";
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        window.open(qrApiUrl, "_blank");
+      }
+    });
+
     function getSelectedMantoInfo() {
       const mantoSel = document.getElementById("mantoEscolhidoSelect");
       const tamSel = document.getElementById("tamanhoMantoSelect");
@@ -384,7 +473,6 @@
 
     function syncMantoSelectorsUI() {
       const sel = document.getElementById("mantoEscolhidoSelect");
-      const tamSel = document.getElementById("tamanhoMantoSelect");
       if (sel) {
         const currentVal = sel.value;
         sel.innerHTML = `<option value="">-- Selecione 1 camisa entre as 4 --</option>` +
@@ -472,7 +560,6 @@
       }
     }
 
-    // Fogos contínuos por 60 segundos (1 minuto) na tela do vencedor
     let fwAnimId = null;
     let fwBurstIntervalId = null;
     let fwParticles = [];
