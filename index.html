@@ -166,12 +166,24 @@
       border: 2px solid var(--gold); border-radius: 22px; padding: 24px 20px;
       text-align: center; box-shadow: 0 0 40px rgba(212, 175, 55, 0.28);
     }
+    .qr-brand-banner {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin-bottom: 12px; text-align: left;
+    }
+    .qr-brand-logo {
+      width: 58px; height: 58px; border-radius: 14px; padding: 3px;
+      background: linear-gradient(145deg, #f5dc82, #b88b1e);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+    }
+    .qr-brand-logo img, .qr-brand-logo svg {
+      width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 11px; background: #141416;
+    }
     .qr-box-white {
       background: #ffffff; padding: 14px; border-radius: 16px;
       display: inline-flex; align-items: center; justify-content: center;
-      margin: 14px 0; border: 3px solid var(--gold-2);
+      margin: 12px 0; border: 3px solid var(--gold-2);
     }
-    .qr-box-white img { width: 220px; height: 220px; display: block; }
+    .qr-box-white img { width: 210px; height: 210px; display: block; }
     .qr-url-pill {
       font-size: 12px; color: var(--gold-2); background: rgba(255,255,255,0.06);
       padding: 8px 10px; border-radius: 8px; word-break: break-all; margin-bottom: 14px;
@@ -232,9 +244,14 @@
   <!-- Modal QR Code de Acesso Rápido -->
   <div id="qrModalOverlay" class="qr-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="QR Code Veste Nobre">
     <div class="qr-modal-card">
-      <div class="winner-pop-tag" style="margin-bottom:8px;">📱 ACESSO RÁPIDO • VESTE NOBRE</div>
-      <h2 style="font-size:17px;color:var(--gold-2);">Veste Nobre • Moda em Família</h2>
-      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Aponte a câmera do celular para participar do sorteio</p>
+      <div class="qr-brand-banner">
+        <div class="qr-brand-logo" id="qrLogoBox" aria-label="Logo Veste Nobre • Moda em Família"></div>
+        <div>
+          <h2 style="font-size:17px;color:var(--gold-2);line-height:1.2;">VESTE NOBRE</h2>
+          <div style="font-size:11px;font-weight:800;color:#f2d472;letter-spacing:0.8px;margin-top:2px;">MODA EM FAMÍLIA</div>
+          <p style="font-size:12px;color:var(--muted);margin-top:3px;">Aponte a câmera do celular para participar</p>
+        </div>
+      </div>
       <div class="qr-box-white">
         <img id="qrCodeImg" alt="QR Code de acesso ao sorteio Veste Nobre" crossorigin="anonymous" />
       </div>
@@ -420,6 +437,7 @@
     }
 
     function openQrModal() {
+      renderLogo();
       const shareUrl = getPublicShareUrl();
       const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=10&data=${encodeURIComponent(shareUrl)}`;
       document.getElementById("qrCodeImg").src = qrApiUrl;
@@ -429,6 +447,91 @@
 
     function closeQrModal() {
       document.getElementById("qrModalOverlay").classList.add("hidden");
+    }
+
+    async function downloadBrandedQrCard() {
+      const shareUrl = getPublicShareUrl();
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=12&data=${encodeURIComponent(shareUrl)}`;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 760;
+      canvas.height = 880;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#090c12";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      const loadImg = (src) => new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+      const [logoImg, qrImg] = await Promise.all([
+        loadImg(getLogoImageSrc()),
+        loadImg(qrApiUrl)
+      ]);
+
+      if (logoImg) {
+        ctx.fillStyle = "#141416";
+        ctx.fillRect(52, 44, 108, 108);
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(52, 44, 108, 108);
+        ctx.drawImage(logoImg, 56, 48, 100, 100);
+      }
+
+      ctx.fillStyle = "#f2d472";
+      ctx.font = "bold 32px Arial, sans-serif";
+      ctx.fillText("VESTE NOBRE", 178, 88);
+
+      ctx.fillStyle = "#d4af37";
+      ctx.font = "bold 18px Arial, sans-serif";
+      ctx.fillText("MODA EM FAMÍLIA", 178, 118);
+
+      ctx.fillStyle = "#9aa6bd";
+      ctx.font = "17px Arial, sans-serif";
+      ctx.fillText("Escaneie o QR Code para participar do sorteio", 178, 146);
+
+      if (qrImg) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(190, 184, 380, 380);
+        ctx.strokeStyle = "#f2d472";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(190, 184, 380, 380);
+        ctx.drawImage(qrImg, 204, 198, 352, 352);
+      }
+
+      ctx.fillStyle = "#171f30";
+      ctx.fillRect(56, 600, canvas.width - 112, 56);
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, 600, canvas.width - 112, 56);
+
+      ctx.fillStyle = "#f2d472";
+      ctx.font = "bold 20px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(shareUrl, canvas.width / 2, 635);
+
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 20px Arial, sans-serif";
+      ctx.fillText("🏆 O ganhador escolhe apenas 1 camisa entre as 4!", canvas.width / 2, 706);
+
+      ctx.fillStyle = "#9aa6bd";
+      ctx.font = "17px Arial, sans-serif";
+      ctx.fillText("Veste Nobre • Moda em Família", canvas.width / 2, 744);
+      ctx.textAlign = "left";
+
+      const link = document.createElement("a");
+      link.download = "qrcode-veste-nobre.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
     }
 
     document.getElementById("btnOpenQr").addEventListener("click", openQrModal);
@@ -442,22 +545,7 @@
         prompt("Copie o link abaixo:", shareUrl);
       }
     });
-    document.getElementById("btnDownloadQr").addEventListener("click", async () => {
-      const shareUrl = getPublicShareUrl();
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=16&data=${encodeURIComponent(shareUrl)}`;
-      try {
-        const res = await fetch(qrApiUrl);
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "qrcode-veste-nobre.png";
-        a.click();
-        URL.revokeObjectURL(url);
-      } catch (_) {
-        window.open(qrApiUrl, "_blank");
-      }
-    });
+    document.getElementById("btnDownloadQr").addEventListener("click", downloadBrandedQrCard);
 
     function getSelectedMantoInfo() {
       const mantoSel = document.getElementById("mantoEscolhidoSelect");
@@ -1111,9 +1199,11 @@
     }
 
     function renderLogo() {
+      const logoHtml = getLogoHtml();
       const box = document.getElementById("brandLogoBox");
-      if (!box) return;
-      box.innerHTML = getLogoHtml();
+      if (box) box.innerHTML = logoHtml;
+      const qrLogo = document.getElementById("qrLogoBox");
+      if (qrLogo) qrLogo.innerHTML = logoHtml;
     }
 
     function initLocalCotas() {
