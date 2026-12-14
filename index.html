@@ -66,10 +66,15 @@
       margin-bottom: 12px; text-align: center; font-weight: 900; font-size: 15px;
       letter-spacing: 0.6px; color: var(--gold-2);
     }
-    .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .jerseys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
     .jersey-card {
       background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; overflow: hidden;
-      display: flex; flex-direction: column;
+      display: flex; flex-direction: column; cursor: pointer; transition: 0.15s ease;
+    }
+    .jersey-card.chosen-manto {
+      border: 2px solid var(--gold-2);
+      box-shadow: 0 0 22px rgba(240, 210, 110, 0.25);
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.14), var(--card));
     }
     .jersey-photo-box {
       width: 100%; height: 180px; background: #0e131c; display: flex; align-items: center; justify-content: center;
@@ -82,16 +87,13 @@
     .jersey-meta { min-width: 0; }
     .jersey-card .title { font-weight: 800; font-size: 14px; color: var(--text); }
     .jersey-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .size-inline-box {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0;
+    .manto-choice-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;
     }
-    .size-inline-box label {
-      font-size: 10px; font-weight: 800; color: var(--gold-2); text-transform: uppercase; letter-spacing: 0.4px;
-    }
-    .size-select {
-      padding: 6px 8px; font-size: 12px; font-weight: 800; border-radius: 8px;
-      border: 1px solid rgba(212, 175, 55, 0.45); background: #0f1520; color: var(--gold-2);
-      cursor: pointer;
+    .manto-choice-bar label {
+      display: block; font-size: 12px; font-weight: 800; color: var(--gold-2); margin-bottom: 5px;
     }
     .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -209,7 +211,7 @@
       <div id="stageWinnerNumber" class="winner-number-big">#00</div>
       <div id="stageWinnerName" class="winner-name-big">Vencedor</div>
       <div id="stageWinnerPhone" class="winner-phone-sub"></div>
-      <div class="winner-manto-pill">🏆 O GANHADOR ESCOLHE SEU MANTO! 🍀 PARABÉNS!</div>
+      <div id="stageWinnerChosenManto" class="winner-manto-pill">🏆 O GANHADOR ESCOLHE APENAS 1 CAMISA ENTRE AS 4!</div>
       <div id="stageWinnerZapWrap" style="margin-bottom:14px;"></div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
         <button id="btnCloseWinnerStage" type="button" class="red">Fechar Tela</button>
@@ -223,7 +225,7 @@
         <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Família TD Multimarcas"></div>
         <div>
           <h1>FAMÍLIA TD MULTIMARCAS</h1>
-          <p id="subtituloSorteio">Sorteio Oficial de Camisas • O ganhador escolhe seu manto</p>
+          <p id="subtituloSorteio">Sorteio Oficial de Camisas • O ganhador escolhe apenas 1 camisa entre as 4</p>
         </div>
       </div>
       <div class="actions">
@@ -254,11 +256,36 @@
       <div class="card"><div class="label">Chave PIX</div><div class="val" id="valPix" style="font-size:16px;">(11) 95148-8495</div></div>
     </section>
 
-    <div class="manto-banner">🏆 O GANHADOR ESCOLHE SEU MANTO • ESCOLHA O TAMANHO AO LADO DO MANTO 🏆</div>
+    <div class="manto-banner">🏆 O GANHADOR ESCOLHE APENAS 1 CAMISA ENTRE AS 4 DO SORTEIO 🏆</div>
     <section class="jerseys" id="jerseysGrid"></section>
 
+    <section class="manto-choice-bar" aria-label="Escolha obrigatória de 1 manto e tamanho">
+      <div>
+        <label for="mantoEscolhidoSelect">1. Escolha apenas 1 manto entre as 4 camisas *</label>
+        <select id="mantoEscolhidoSelect" style="width:100%;">
+          <option value="">-- Selecione 1 camisa --</option>
+        </select>
+      </div>
+      <div>
+        <label for="tamanhoMantoSelect">2. Tamanho dessa camisa (obrigatório) *</label>
+        <select id="tamanhoMantoSelect" style="width:100%;">
+          <option value="">-- Escolha o tamanho --</option>
+          <option value="P">P</option>
+          <option value="M">M</option>
+          <option value="G">G</option>
+          <option value="GG">GG</option>
+          <option value="XG">XG</option>
+        </select>
+      </div>
+      <div>
+        <div id="mantoSelectionStatus" style="font-size:12px;color:var(--muted);padding:8px 0;">
+          O ganhador escolhe apenas 1 camisa entre as 4. Selecione o manto e o tamanho para reservar.
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha seus números • O ganhador escolhe seu manto</h2>
+      <h2>Escolha seus números • O ganhador escolhe apenas 1 camisa entre as 4</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
         <span><i class="dot reservado"></i> Reservado (aguardando comprovante)</span>
@@ -270,7 +297,7 @@
         <input id="buyerPhone" type="tel" inputmode="numeric" placeholder="WhatsApp obrigatório: 55 + DDD + número (ex: 5511999999999)" />
         <button id="btnReserveWhatsApp" type="button" class="green">Reservar e Enviar no WhatsApp</button>
       </div>
-      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. Obrigatório WhatsApp no formato 55 + DDD + número (ex: 5511999999999). O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação de reserva.</p>
+      <p id="selectedSummary" style="font-size:13px; color:var(--muted);">Nenhum número selecionado. Obrigatório escolher 1 camisa e o tamanho dela, além do WhatsApp no formato 55 + DDD + número.</p>
       <div id="buyerReceiptBox" class="receipt-box hidden"></div>
     </section>
 
@@ -341,53 +368,72 @@
       el.style.color = isError ? "#f87171" : "#4ade80";
     }
 
-    // Normaliza 55 + DDD + número (e assume DDD 11 se digitado apenas 8 ou 9 dígitos)
-    function parseStrict55Phone(rawValue) {
-      let digits = String(rawValue || "").replace(/\D/g, "");
-      if (digits.startsWith("00")) digits = digits.slice(2);
-      if (digits.length === 8 || digits.length === 9) {
-        digits = "5511" + digits;
-      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
-        digits = "55" + digits;
-      }
-      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
-      return { isValid, digits };
+    function getSelectedMantoInfo() {
+      const mantoSel = document.getElementById("mantoEscolhidoSelect");
+      const tamSel = document.getElementById("tamanhoMantoSelect");
+      const idx = mantoSel && mantoSel.value !== "" ? Number(mantoSel.value) : -1;
+      const tamanho = tamSel ? tamSel.value : "";
+      const camisa = idx >= 0 && state.fotos[idx] ? state.fotos[idx] : null;
+      return {
+        isValid: Boolean(camisa && tamanho),
+        camisa,
+        tamanho,
+        label: camisa ? `${camisa.nome} (${camisa.detalhe})` : ""
+      };
     }
 
-    function formatStrict55Display(digits) {
-      const clean = String(digits || "").replace(/\D/g, "");
-      if (clean.length === 13) {
-        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
+    function syncMantoSelectorsUI() {
+      const sel = document.getElementById("mantoEscolhidoSelect");
+      const tamSel = document.getElementById("tamanhoMantoSelect");
+      if (sel) {
+        const currentVal = sel.value;
+        sel.innerHTML = `<option value="">-- Selecione 1 camisa entre as 4 --</option>` +
+          state.fotos.map((c, idx) => `<option value="${idx}">${idx + 1} - ${c.nome} (${c.detalhe})</option>`).join("");
+        if (currentVal !== "" && Number(currentVal) < state.fotos.length) {
+          sel.value = currentVal;
+        }
       }
-      if (clean.length === 12) {
-        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
-      }
-      return clean;
-    }
 
-    function getMantoSizeSummary() {
-      return state.fotos
-        .map((camisa, idx) => `${idx + 1}️⃣ *${camisa.nome}* (${camisa.detalhe}) — *Tamanho:* ${camisa.tamanho || "M"}`)
-        .join("\n");
+      const chosenIdx = sel && sel.value !== "" ? Number(sel.value) : -1;
+      document.querySelectorAll(".jersey-card").forEach(card => {
+        const cIdx = Number(card.dataset.cidx);
+        card.classList.toggle("chosen-manto", cIdx === chosenIdx);
+      });
+
+      const info = getSelectedMantoInfo();
+      const statusEl = document.getElementById("mantoSelectionStatus");
+      if (statusEl) {
+        if (info.isValid) {
+          statusEl.textContent = `✅ Manto selecionado: ${info.label} • Tamanho: ${info.tamanho} (somente 1 camisa)`;
+          statusEl.style.color = "#4ade80";
+        } else {
+          statusEl.textContent = "⚠️ O ganhador só pode escolher 1 camisa entre as 4. Escolha o manto e o tamanho para reservar.";
+          statusEl.style.color = "#fbbf24";
+        }
+      }
+
+      if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
+        updateWinnerDisplays(state.config.ganhador_atual);
+      }
     }
 
     function buildWinnerMantoMessage(ganhador) {
       const nome = ganhador && ganhador.nome ? ganhador.nome : "Vencedor";
       const num = ganhador && ganhador.numero ? String(ganhador.numero).padStart(2, "0") : "00";
-      const opcoesLista = getMantoSizeSummary();
+      const info = getSelectedMantoInfo();
+      const mantoDestaque = info.camisa ? `${info.label}` : `${state.fotos[0].nome} (${state.fotos[0].detalhe})`;
+      const tamanhoDestaque = info.tamanho || "M";
 
       return encodeURIComponent(
         `👑 *FAMÍLIA TD MULTIMARCAS* 👑\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
+        `👕 *MANTO ESCOLHIDO NO SORTEIO:* *${mantoDestaque}*\n` +
+        `📏 *TAMANHO:* *${tamanhoDestaque}*\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
         `🏆 *TEMOS UM VENCEDOR! PARABÉNS, ${nome}!* 🏆\n\n` +
         `🎟️ *Cota Sorteada:* #${num}\n` +
-        `👕 *O ganhador escolhe seu manto!* Escolha entre as 4 camisas abaixo:\n\n` +
-        `${opcoesLista}\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `✍️ *Responda esta mensagem escolhendo seu manto e tamanho para nos enviar de volta:*\n` +
-        `Manto escolhido: [Número ou Nome do Time]\n` +
-        `Tamanho: [P / M / G / GG / XG]\n\n` +
-        `🍀 *Parabéns novamente!*`
+        `ℹ️ *Lembrando:* O ganhador escolhe *apenas 1 camisa* entre as 4 do sorteio.\n\n` +
+        `🍀 *Parabéns pela conquista!*`
       );
     }
 
@@ -395,6 +441,35 @@
       const parsed = parseStrict55Phone(ganhador && ganhador.telefone);
       if (!parsed.isValid) return "";
       return `https://wa.me/${parsed.digits}?text=${buildWinnerMantoMessage(ganhador)}`;
+    }
+
+    function updateWinnerDisplays(ganhador) {
+      if (!ganhador || !ganhador.numero) return;
+      const info = getSelectedMantoInfo();
+      const mantoDestaque = info.camisa ? `${info.label}` : `${state.fotos[0].nome} (${state.fotos[0].detalhe})`;
+      const tamanhoDestaque = info.tamanho || "M";
+      const zapLink = buildWinnerWhatsAppLink(ganhador);
+
+      const stageMantoEl = document.getElementById("stageWinnerChosenManto");
+      if (stageMantoEl) {
+        stageMantoEl.innerHTML = `👕 <strong>Manto escolhido no sorteio:</strong> ${mantoDestaque} • <strong>Tamanho:</strong> ${tamanhoDestaque}<br /><span style="font-size:12px;opacity:0.9;">O ganhador escolhe apenas 1 camisa entre as 4!</span>`;
+      }
+
+      const stageZapWrap = document.getElementById("stageWinnerZapWrap");
+      if (stageZapWrap) {
+        stageZapWrap.innerHTML = zapLink
+          ? `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem do Manto Escolhido no WhatsApp</a>`
+          : `<span style="font-size:12px;color:#fbbf24;">⚠️ Cadastre o WhatsApp do vencedor no formato 55 + DDD + número para enviar direto.</span>`;
+      }
+
+      const winEl = document.getElementById("winnerBanner");
+      if (winEl) {
+        const zapBtnHtml = zapLink
+          ? `<div style="margin-top:10px;"><a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem do Manto Escolhido no WhatsApp</a></div>`
+          : "";
+        winEl.classList.remove("hidden");
+        winEl.innerHTML = `<strong>🏆 TEMOS UM VENCEDOR:</strong> Cota #${ganhador.numero} — ${ganhador.nome || "Sem nome"} (${ganhador.telefone || "Sem telefone"}) • <strong>Manto:</strong> ${mantoDestaque} (Tam: ${tamanhoDestaque}) • O ganhador escolhe apenas 1 camisa entre as 4${zapBtnHtml}`;
+      }
     }
 
     // Fogos contínuos por 60 segundos (1 minuto) na tela do vencedor
@@ -495,14 +570,7 @@
       const foneTexto = parsedFone.isValid ? formatStrict55Display(parsedFone.digits) : (ganhador.telefone || "");
       document.getElementById("stageWinnerPhone").textContent = foneTexto ? `WhatsApp: ${foneTexto}` : "";
 
-      const zapLink = buildWinnerWhatsAppLink(ganhador);
-      const zapWrap = document.getElementById("stageWinnerZapWrap");
-      if (zapLink) {
-        zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto no WhatsApp</a>`;
-      } else {
-        zapWrap.innerHTML = `<span style="font-size:12px;color:#fbbf24;">⚠️ Cadastre o WhatsApp do vencedor no formato 55 + DDD + número para enviar direto.</span>`;
-      }
-
+      updateWinnerDisplays(ganhador);
       overlay.classList.remove("hidden");
       startOneMinuteFireworks();
     }
@@ -518,6 +586,29 @@
         fwAnimId = null;
       }
       fwParticles = [];
+    }
+
+    function parseStrict55Phone(rawValue) {
+      let digits = String(rawValue || "").replace(/\D/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if (digits.length === 8 || digits.length === 9) {
+        digits = "5511" + digits;
+      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
+      return { isValid, digits };
+    }
+
+    function formatStrict55Display(digits) {
+      const clean = String(digits || "").replace(/\D/g, "");
+      if (clean.length === 13) {
+        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
+      }
+      if (clean.length === 12) {
+        return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
+      }
+      return clean;
     }
 
     function formatPixWithBank(rawPix) {
@@ -649,7 +740,7 @@
 
         ctx.fillStyle = "#4ade80";
         ctx.font = "bold 20px Arial, sans-serif";
-        ctx.fillText("🏆 O ganhador escolhe seu manto!", 52, 468);
+        ctx.fillText(`Manto: ${dados.manto} (Tam: ${dados.tamanho}) • Apenas 1 camisa!`, 52, 468);
 
         const link = document.createElement("a");
         link.download = `comprovante-${dados.codigo}.png`;
@@ -672,10 +763,10 @@
     }
 
     const CAMISAS_PADRAO = [
-      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", tamanho: "M", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
-      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", tamanho: "M", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
-      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", tamanho: "M", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f0d26e") },
-      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", tamanho: "M", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
+      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
+      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
+      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f0d26e") },
+      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
     ];
 
     function normalizeFotosArray(rawFotos) {
@@ -684,8 +775,7 @@
         return {
           ...padrao,
           ...item,
-          img: item.img || padrao.img,
-          tamanho: item.tamanho || "M"
+          img: item.img || padrao.img
         };
       });
     }
@@ -832,7 +922,7 @@
           `🎟️ *${tituloLoteZap}* ${loteNumsFormatados}\n` +
           `💰 *Valor Confirmado:* R$ ${valorLote}\n` +
           `🔐 *Código de Conclusão:* \`${codigoLote}\`\n` +
-          `🏆 *Premiação:* O ganhador escolhe seu manto!\n` +
+          `🏆 *Premiação:* O ganhador escolhe apenas 1 camisa entre as 4!\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🍀 *Boa sorte no sorteio!*`
         );
@@ -845,12 +935,12 @@
           `🎟️ *Todas as suas cotas (${todasNumeros.length}):* ${todasNumsFormatados}\n` +
           `💰 *Valor Total:* R$ ${valorTodas}\n` +
           `🔐 *Código de Conclusão:* \`${codigoTodas}\`\n` +
-          `🏆 *Premiação:* O ganhador escolhe seu manto!\n` +
+          `🏆 *Premiação:* O ganhador escolhe apenas 1 camisa entre as 4!\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🍀 *Boa sorte no sorteio!*`
         );
 
-        const msgEscolhaManto = buildWinnerMantoMessage({
+        const msgMantoDireto = buildWinnerMantoMessage({
           numero: cota.numero,
           nome: nomeExibir,
           telefone: cota.telefone
@@ -869,7 +959,7 @@
           : "";
 
         const btnZapManto = zapBuyer
-          ? `<a href="https://wa.me/${zapBuyer}?text=${msgEscolhaManto}" target="_blank" rel="noopener" style="display:inline-block;background:var(--gold);color:#0b0e14;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:8px;font-size:12px;">👕 Enviar Opções das 4 Camisas e Tamanhos</a>`
+          ? `<a href="https://wa.me/${zapBuyer}?text=${msgMantoDireto}" target="_blank" rel="noopener" style="display:inline-block;background:var(--gold);color:#0b0e14;text-decoration:none;font-weight:800;padding:8px 12px;border-radius:8px;font-size:12px;">👕 Enviar Mensagem do Manto Escolhido</a>`
           : "";
 
         preview.innerHTML = `
@@ -877,7 +967,7 @@
           Comprador: <strong>${nomeExibir}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
           ${resumoComprasHtml}
           Código de Conclusão desta compra: <span class="receipt-code">${codigoLote}</span><br />
-          <span style="color:#4ade80;font-weight:700;">🍀 Pagamento conferido com sucesso! Boa sorte no sorteio — o ganhador escolhe seu manto!</span>
+          <span style="color:#4ade80;font-weight:700;">🍀 Pagamento conferido com sucesso! Boa sorte no sorteio — o ganhador escolhe apenas 1 camisa entre as 4!</span>
           <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             ${btnConfirmarLote}
             ${btnZapLote}
@@ -983,6 +1073,7 @@
         state.fotos = normalizeFotosArray(cfgData.fotos_camisas);
         renderLogo();
         renderJerseys();
+        syncMantoSelectorsUI();
       }
 
       const { data: cotasData } = await state.sb.from("cotas_sorteio").select("*").order("numero", { ascending: true });
@@ -1005,39 +1096,27 @@
 
     function renderJerseys() {
       const wrap = document.getElementById("jerseysGrid");
-      const tamanhos = ["P", "M", "G", "GG", "XG"];
       wrap.innerHTML = state.fotos.map((j, idx) => `
-        <div class="jersey-card">
+        <div class="jersey-card" data-cidx="${idx}">
           <div class="jersey-photo-box">
             <img src="${j.img}" alt="${j.nome}" />
           </div>
           <div class="info">
             <div class="jersey-meta">
-              <div class="title">${j.nome}</div>
-              <div class="sub">${j.detalhe}</div>
-            </div>
-            <div class="size-inline-box">
-              <label for="tamCamisa_${idx}">Tamanho</label>
-              <select id="tamCamisa_${idx}" data-tidx="${idx}" class="size-select" aria-label="Tamanho da camisa ${j.nome}">
-                ${tamanhos.map(t => `<option value="${t}" ${(j.tamanho || "M") === t ? "selected" : ""}>${t}</option>`).join("")}
-              </select>
+              <div class="title">${idx + 1} • ${j.nome}</div>
+              <div class="sub">${j.detalhe} • Clique para selecionar (1 camisa)</div>
             </div>
           </div>
         </div>
       `).join("");
 
-      wrap.querySelectorAll(".size-select").forEach(sel => {
-        sel.addEventListener("change", (ev) => {
-          const idx = Number(ev.target.dataset.tidx);
-          if (state.fotos[idx]) {
-            state.fotos[idx].tamanho = ev.target.value;
-          }
-          if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
-            const zapLink = buildWinnerWhatsAppLink(state.config.ganhador_atual);
-            const zapWrap = document.getElementById("stageWinnerZapWrap");
-            if (zapWrap && zapLink) {
-              zapWrap.innerHTML = `<a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Mensagem de Escolha do Manto no WhatsApp</a>`;
-            }
+      wrap.querySelectorAll(".jersey-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const cIdx = String(card.dataset.cidx);
+          const sel = document.getElementById("mantoEscolhidoSelect");
+          if (sel) {
+            sel.value = cIdx;
+            syncMantoSelectorsUI();
           }
         });
       });
@@ -1066,6 +1145,7 @@
             }).eq("id", 1);
             if (error) return setAdminNote("Erro ao salvar foto online: " + error.message, true);
             renderJerseys();
+            syncMantoSelectorsUI();
             setAdminNote("Foto da camisa salva online para todos os clientes!");
           } catch (_) {
             setAdminNote("Não foi possível processar essa imagem.", true);
@@ -1079,6 +1159,7 @@
         btnResetFotos.addEventListener("click", async () => {
           state.fotos = normalizeFotosArray(null);
           renderJerseys();
+          syncMantoSelectorsUI();
           if (state.sb) {
             await state.sb.from("config_sorteio").update({
               fotos_camisas: null,
@@ -1088,6 +1169,8 @@
           setAdminNote("Fotos restauradas para o padrão online.");
         });
       }
+
+      syncMantoSelectorsUI();
     }
 
     function renderAll() {
@@ -1102,14 +1185,8 @@
 
       const winEl = document.getElementById("winnerBanner");
       if (state.config.ganhador_atual && state.config.ganhador_atual.numero) {
-        const g = state.config.ganhador_atual;
-        const zapLink = buildWinnerWhatsAppLink(g);
-        const zapBtnHtml = zapLink
-          ? `<div style="margin-top:10px;"><a href="${zapLink}" target="_blank" rel="noopener" class="btn-zap-winner">📲 Enviar Opções das 4 Camisas para o Vencedor no WhatsApp</a></div>`
-          : "";
-        winEl.classList.remove("hidden");
-        winEl.innerHTML = `<strong>🏆 TEMOS UM VENCEDOR:</strong> Cota #${g.numero} — ${g.nome || "Sem nome"} (${g.telefone || "Sem telefone"}) • O ganhador escolhe seu manto${zapBtnHtml}`;
-      } else {
+        updateWinnerDisplays(state.config.ganhador_atual);
+      } else if (winEl) {
         winEl.classList.add("hidden");
       }
 
@@ -1147,10 +1224,12 @@
         });
       });
 
+      const mantoInfo = getSelectedMantoInfo();
+      const resumoManto = mantoInfo.isValid ? `${mantoInfo.label} (Tam: ${mantoInfo.tamanho})` : "1 camisa + tamanho obrigatórios";
       const totalSel = state.selected.length * Number(state.config.valor_cota || 0);
       document.getElementById("selectedSummary").textContent = state.selected.length
-        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")} • Obrigatório WhatsApp 55 + DDD + número (ex: 5511999999999). O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação de reserva.`
-        : "Nenhum número selecionado. Obrigatório WhatsApp no formato 55 + DDD + número (ex: 5511999999999). O ganhador escolhe seu manto. Aguardando comprovante de pagamento, para confirmação de reserva.";
+        ? `Selecionados: ${state.selected.join(", ")} • Total: R$ ${totalSel.toFixed(2).replace(".", ",")} • Manto: ${resumoManto} • O ganhador escolhe apenas 1 camisa entre as 4.`
+        : `Nenhum número selecionado • Manto: ${resumoManto} • O ganhador escolhe apenas 1 camisa entre as 4.`;
     }
 
     function openAdminPanel() {
@@ -1184,6 +1263,15 @@
         feedback.textContent = "PIN incorreto. Tente novamente.";
       }
     }
+
+    document.getElementById("mantoEscolhidoSelect").addEventListener("change", () => {
+      syncMantoSelectorsUI();
+      renderAll();
+    });
+    document.getElementById("tamanhoMantoSelect").addEventListener("change", () => {
+      syncMantoSelectorsUI();
+      renderAll();
+    });
 
     document.getElementById("btnCloseWinnerStage").addEventListener("click", () => {
       closeWinnerCelebrationStage();
@@ -1273,9 +1361,12 @@
       const nome = document.getElementById("buyerName").value.trim();
       const telefoneRaw = document.getElementById("buyerPhone").value.trim();
       const parsedPhone = parseStrict55Phone(telefoneRaw);
+      const mantoInfo = getSelectedMantoInfo();
 
       if (!state.selected.length) return alert("Selecione pelo menos um número livre.");
       if (!nome) return alert("Preencha seu nome completo.");
+      if (!mantoInfo.camisa) return alert("Obrigatório selecionar 1 camisa entre as 4 do sorteio.");
+      if (!mantoInfo.tamanho) return alert("Obrigatório escolher o tamanho (P, M, G, GG ou XG) da camisa selecionada.");
       if (!parsedPhone.isValid) {
         return alert("Obrigatório informar o WhatsApp completo com 55 + DDD + número (ex: 5511999999999).");
       }
@@ -1312,6 +1403,8 @@
         numeros: numsFormatados,
         valorTotal,
         pix: pixFormatado,
+        manto: mantoInfo.label,
+        tamanho: mantoInfo.tamanho,
         codigo: codigoConclusao
       };
 
@@ -1323,12 +1416,13 @@
           <div class="receipt-logo">${getLogoHtml()}</div>
           <div>
             <strong style="color:var(--gold-2);font-size:15px;">FAMÍLIA TD MULTIMARCAS • RESERVA REGISTRADA</strong><br />
-            <span style="font-size:12px;color:var(--muted);">Comprovante oficial de reserva • O ganhador escolhe seu manto</span>
+            <span style="font-size:12px;color:var(--muted);">O ganhador escolhe apenas 1 camisa entre as 4</span>
           </div>
         </div>
         Código de conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
         Participante: <strong>${nome}</strong> (${telefoneVisual})<br />
         Números: <strong>${numsFormatados}</strong> • Total: <strong>R$ ${valorTotal}</strong> • Chave PIX: <strong>${pixFormatado}</strong><br />
+        Manto (1 camisa): <strong>${mantoInfo.label}</strong> • Tamanho: <strong>${mantoInfo.tamanho}</strong><br />
         <strong>Aguardando comprovante de pagamento, para confirmação de reserva.</strong>
         <div style="margin-top:10px;">
           <button id="btnDownloadReceiptCard" type="button" class="gold" style="padding:8px 12px;font-size:12px;">📥 Baixar Cartão do Comprovante (com Logo)</button>
@@ -1349,10 +1443,12 @@
         `📱 *WhatsApp:* ${telefoneVisual}\n` +
         `🎟️ *Números Reservados:* ${numsFormatados}\n` +
         `💰 *Valor Total:* R$ ${valorTotal}\n` +
+        `👕 *Camisa (apenas 1):* ${mantoInfo.label}\n` +
+        `📏 *Tamanho:* ${mantoInfo.tamanho}\n` +
         `🔑 *Chave PIX:* ${pixFormatado}\n` +
         `🔐 *Código de Conclusão:* \`${codigoConclusao}\`\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
-        `🏆 *O ganhador escolhe seu manto!*\n\n` +
+        `🏆 *O ganhador escolhe apenas 1 camisa entre as 4!*\n\n` +
         `Aguardando comprovante de pagamento, para confirmação de reserva.`
       );
       const parsedZapDestino = parseStrict55Phone(state.config.whatsapp || "5511951488495");
