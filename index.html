@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Veste Nobre • Moda em Família • Sorteio de Camisas</title>
+  <title>Veste Nobre • Sorteio de Camisas</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -245,10 +245,9 @@
   <div id="qrModalOverlay" class="qr-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="QR Code Veste Nobre">
     <div class="qr-modal-card">
       <div class="qr-brand-banner">
-        <div class="qr-brand-logo" id="qrLogoBox" aria-label="Logo Veste Nobre • Moda em Família"></div>
+        <div class="qr-brand-logo" id="qrLogoBox" aria-label="Logo Veste Nobre"></div>
         <div>
           <h2 style="font-size:17px;color:var(--gold-2);line-height:1.2;">VESTE NOBRE</h2>
-          <div style="font-size:11px;font-weight:800;color:#f2d472;letter-spacing:0.8px;margin-top:2px;">MODA EM FAMÍLIA</div>
           <p style="font-size:12px;color:var(--muted);margin-top:3px;">Aponte a câmera do celular para participar</p>
         </div>
       </div>
@@ -258,7 +257,7 @@
       <div id="qrUrlText" class="qr-url-pill"></div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
         <button id="btnDownloadQr" type="button" class="gold">📥 Baixar QR Code</button>
-        <button id="btnCopyQrLink" type="button" class="green">📋 Copiar Link</button>
+        <button id="btnCopyQrLink" type="button" class="green">📋 Copiar Link + Texto</button>
         <button id="btnCloseQr" type="button" class="red">Fechar</button>
       </div>
     </div>
@@ -284,9 +283,9 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Veste Nobre • Moda em Família"></div>
+        <div class="logo-wrap" id="brandLogoBox" aria-label="Logo Veste Nobre"></div>
         <div>
-          <h1>VESTE NOBRE • MODA EM FAMÍLIA</h1>
+          <h1>VESTE NOBRE</h1>
           <p id="subtituloSorteio">Sorteio Oficial de Camisas • O ganhador escolhe apenas 1 camisa entre as 4</p>
         </div>
       </div>
@@ -348,7 +347,7 @@
     </section>
 
     <section class="panel" id="publicBookingPanel">
-      <h2>Escolha seus números • Veste Nobre • Moda em Família</h2>
+      <h2>Escolha seus números • Veste Nobre</h2>
       <div class="legend">
         <span><i class="dot livre"></i> Livre</span>
         <span><i class="dot reservado"></i> Reservado (aguardando comprovante)</span>
@@ -366,7 +365,7 @@
 
     <section class="panel hidden" id="adminPanel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <h2 style="margin:0;">Painel Administrativo • Veste Nobre • Moda em Família</h2>
+        <h2 style="margin:0;">Painel Administrativo • Veste Nobre</h2>
         <button id="btnLogoutAdmin" type="button" class="red">Sair do Admin</button>
       </div>
 
@@ -436,6 +435,16 @@
       return window.location.origin + window.location.pathname;
     }
 
+    function buildShareCaptionWithLink() {
+      const shareUrl = getPublicShareUrl();
+      return (
+        `👑 *VESTE NOBRE* 👑\n` +
+        `🎟️ Participe do Sorteio Oficial de Camisas!\n` +
+        `👕 O ganhador escolhe apenas 1 camisa entre as 4.\n` +
+        `🔗 Acesse aqui: ${shareUrl}`
+      );
+    }
+
     function openQrModal() {
       renderLogo();
       const shareUrl = getPublicShareUrl();
@@ -489,15 +498,11 @@
 
       ctx.fillStyle = "#f2d472";
       ctx.font = "bold 32px Arial, sans-serif";
-      ctx.fillText("VESTE NOBRE", 178, 88);
-
-      ctx.fillStyle = "#d4af37";
-      ctx.font = "bold 18px Arial, sans-serif";
-      ctx.fillText("MODA EM FAMÍLIA", 178, 118);
+      ctx.fillText("VESTE NOBRE", 178, 92);
 
       ctx.fillStyle = "#9aa6bd";
       ctx.font = "17px Arial, sans-serif";
-      ctx.fillText("Escaneie o QR Code para participar do sorteio", 178, 146);
+      ctx.fillText("Escaneie o QR Code para participar do sorteio", 178, 126);
 
       if (qrImg) {
         ctx.fillStyle = "#ffffff";
@@ -525,7 +530,7 @@
 
       ctx.fillStyle = "#9aa6bd";
       ctx.font = "17px Arial, sans-serif";
-      ctx.fillText("Veste Nobre • Moda em Família", canvas.width / 2, 744);
+      ctx.fillText("VESTE NOBRE", canvas.width / 2, 744);
       ctx.textAlign = "left";
 
       const link = document.createElement("a");
@@ -537,12 +542,12 @@
     document.getElementById("btnOpenQr").addEventListener("click", openQrModal);
     document.getElementById("btnCloseQr").addEventListener("click", closeQrModal);
     document.getElementById("btnCopyQrLink").addEventListener("click", async () => {
-      const shareUrl = getPublicShareUrl();
+      const shareText = buildShareCaptionWithLink();
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        alert("Link copiado: " + shareUrl);
+        await navigator.clipboard.writeText(shareText);
+        alert("Link e mensagem prontos copiados para colar no WhatsApp junto com a foto!");
       } catch (_) {
-        prompt("Copie o link abaixo:", shareUrl);
+        prompt("Copie o texto abaixo:", shareText);
       }
     });
     document.getElementById("btnDownloadQr").addEventListener("click", downloadBrandedQrCard);
@@ -601,16 +606,18 @@
       const info = getSelectedMantoInfo();
       const mantoDestaque = info.camisa ? `${info.label}` : `${state.fotos[0].nome} (${state.fotos[0].detalhe})`;
       const tamanhoDestaque = info.tamanho || "M";
+      const shareUrl = getPublicShareUrl();
 
       return encodeURIComponent(
-        `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
+        `👑 *VESTE NOBRE* 👑\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `👕 *MANTO ESCOLHIDO NO SORTEIO:* *${mantoDestaque}*\n` +
         `📏 *TAMANHO:* *${tamanhoDestaque}*\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `🏆 *TEMOS UM VENCEDOR! PARABÉNS, ${nome}!* 🏆\n\n` +
         `🎟️ *Cota Sorteada:* #${num}\n` +
-        `ℹ️ *Lembrando:* O ganhador escolhe *apenas 1 camisa* entre as 4 do sorteio.\n\n` +
+        `ℹ️ *Lembrando:* O ganhador escolhe *apenas 1 camisa* entre as 4 do sorteio.\n` +
+        `🔗 *Link do Sorteio:* ${shareUrl}\n\n` +
         `🍀 *Parabéns pela conquista!*`
       );
     }
@@ -853,18 +860,16 @@
             <stop offset="100%" stop-color="#a87c18" />
           </linearGradient>
         </defs>
-        <path d="M30 46 L23 27 L43 38 L60 20 L77 38 L97 27 L90 46 Z" fill="url(#vnGold)" stroke="#f5dc82" stroke-width="1.5" />
-        <rect x="30" y="48" width="60" height="8" rx="3" fill="url(#vnGold)" />
-        <line x1="22" y1="63" x2="98" y2="63" stroke="#d4af37" stroke-width="1.5" opacity="0.8" />
-        <text x="60" y="81" text-anchor="middle" font-size="14" font-weight="900" fill="#f8fafc" letter-spacing="1.2">VESTE NOBRE</text>
-        <line x1="26" y1="88" x2="94" y2="88" stroke="#d4af37" stroke-width="1.2" opacity="0.7" />
-        <text x="60" y="102" text-anchor="middle" font-size="8.5" font-weight="800" fill="#f2d472" letter-spacing="1.6">MODA EM FAMÍLIA</text>
+        <path d="M30 48 L23 28 L43 40 L60 21 L77 40 L97 28 L90 48 Z" fill="url(#vnGold)" stroke="#f5dc82" stroke-width="1.5" />
+        <rect x="30" y="50" width="60" height="8" rx="3" fill="url(#vnGold)" />
+        <line x1="22" y1="68" x2="98" y2="68" stroke="#d4af37" stroke-width="1.5" opacity="0.8" />
+        <text x="60" y="90" text-anchor="middle" font-size="14.5" font-weight="900" fill="#f8fafc" letter-spacing="1.2">VESTE NOBRE</text>
       </svg>`;
     }
 
     function getLogoHtml() {
       if (state.config.logo_img) {
-        return `<img src="${state.config.logo_img}" alt="Logo Veste Nobre • Moda em Família" />`;
+        return `<img src="${state.config.logo_img}" alt="Logo Veste Nobre" />`;
       }
       return getDefaultLogoSvgString();
     }
@@ -898,7 +903,7 @@
 
         ctx.fillStyle = "#f2d472";
         ctx.font = "bold 28px Arial, sans-serif";
-        ctx.fillText("VESTE NOBRE • MODA EM FAMÍLIA", 162, 84);
+        ctx.fillText("VESTE NOBRE", 162, 84);
 
         ctx.fillStyle = "#9aa6bd";
         ctx.font = "18px Arial, sans-serif";
@@ -1080,6 +1085,7 @@
 
       const temComprasAnterioresSeparadas = todasNumeros.length > loteNumeros.length;
       const pendentesLote = loteAtual.filter(x => x.status !== "pago");
+      const shareUrl = getPublicShareUrl();
 
       let resumoComprasHtml = "";
       if (loteNumeros.length > 1) {
@@ -1101,20 +1107,21 @@
 
         const tituloLoteZap = loteNumeros.length > 1 ? `Cotas desta compra (${loteNumeros.length}):` : "Cota desta compra:";
         const msgLote = encodeURIComponent(
-          `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
+          `👑 *VESTE NOBRE* 👑\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
-          `Olá, *${nomeExibir}*! O pagamento referente à sua compra no sorteio oficial foi validado pelos administradores.\n\n` +
+          `Olá, *${nomeExibir}*! O pagamento referente à sua compra no sorteio oficial foi validado.\n\n` +
           `🎟️ *${tituloLoteZap}* ${loteNumsFormatados}\n` +
           `💰 *Valor Confirmado:* R$ ${valorLote}\n` +
           `🔐 *Código de Conclusão:* \`${codigoLote}\`\n` +
           `🏆 *Premiação:* O ganhador escolhe apenas 1 camisa entre as 4!\n` +
+          `🔗 *Link do Sorteio:* ${shareUrl}\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🍀 *Boa sorte no sorteio!*`
         );
 
         const msgGeral = encodeURIComponent(
-          `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
+          `👑 *VESTE NOBRE* 👑\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `✅ *PAGAMENTO CONFIRMADO!*\n\n` +
           `Olá, *${nomeExibir}*! Suas cotas no sorteio oficial estão confirmadas.\n\n` +
@@ -1122,6 +1129,7 @@
           `💰 *Valor Total:* R$ ${valorTodas}\n` +
           `🔐 *Código de Conclusão:* \`${codigoTodas}\`\n` +
           `🏆 *Premiação:* O ganhador escolhe apenas 1 camisa entre as 4!\n` +
+          `🔗 *Link do Sorteio:* ${shareUrl}\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🍀 *Boa sorte no sorteio!*`
         );
@@ -1584,6 +1592,7 @@
       const valorTotal = (numsReservados.length * Number(state.config.valor_cota || 0)).toFixed(2).replace(".", ",");
       const numsFormatados = numsReservados.map(n => String(n).padStart(2, "0")).join(", ");
       const pixFormatado = formatPixWithBank(state.config.chave_pix);
+      const shareUrl = getPublicShareUrl();
 
       state.lastReceipt = {
         nome,
@@ -1603,7 +1612,7 @@
         <div class="receipt-header">
           <div class="receipt-logo">${getLogoHtml()}</div>
           <div>
-            <strong style="color:var(--gold-2);font-size:15px;">VESTE NOBRE • MODA EM FAMÍLIA • RESERVA REGISTRADA</strong><br />
+            <strong style="color:var(--gold-2);font-size:15px;">VESTE NOBRE • RESERVA REGISTRADA</strong><br />
             <span style="font-size:12px;color:var(--muted);">O ganhador escolhe apenas 1 camisa entre as 4</span>
           </div>
         </div>
@@ -1623,7 +1632,7 @@
       }
 
       const msg = encodeURIComponent(
-        `👑 *VESTE NOBRE • MODA EM FAMÍLIA* 👑\n` +
+        `👑 *VESTE NOBRE* 👑\n` +
         `_Sorteio Oficial de Camisas_\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `📋 *COMPROVANTE DE RESERVA*\n\n` +
@@ -1635,6 +1644,7 @@
         `📏 *Tamanho:* ${mantoInfo.tamanho}\n` +
         `🔑 *Chave PIX:* ${pixFormatado}\n` +
         `🔐 *Código de Conclusão:* \`${codigoConclusao}\`\n` +
+        `🔗 *Link do Sorteio:* ${shareUrl}\n` +
         `━━━━━━━━━━━━━━━━━━━━\n` +
         `🏆 *O ganhador escolhe apenas 1 camisa entre as 4!*\n\n` +
         `Aguardando comprovante de pagamento, para confirmação de reserva.`
