@@ -355,7 +355,6 @@
       <div class="actions">
         <span id="statusSync" class="badge warn">Conectando...</span>
         <button id="btnOpenQr" type="button" class="amber">📱 QR Code</button>
-        <!-- Botão oculto na tela pública: acesse via #admin na URL ou Ctrl + Shift + A -->
         <button id="btnAdminToggle" type="button" class="gold hidden">🔒 Admin</button>
       </div>
     </header>
@@ -550,7 +549,6 @@
       </div>
       <p id="adminStatusNote" class="status-note">Todas as alterações são gravadas diretamente na base online.</p>
 
-      <!-- Incluir Nova Venda manualmente -->
       <div class="sub-box">
         <h2>➕ Incluir Nova Venda</h2>
         <div class="form-row">
@@ -578,7 +576,6 @@
         <button id="btnAddManualSale" type="button" class="green">Registrar Nova Venda & Baixar Estoque</button>
       </div>
 
-      <!-- Adicionar Nova Mercadoria / Repor Estoque -->
       <div class="sub-box">
         <h2>📦 Adicionar Mercadoria / Novo Modelo</h2>
         <div class="form-row">
@@ -648,6 +645,132 @@
         `👕 Loja Oficial & Sorteio de Camisas!\n` +
         `🔗 Acesse aqui: ${shareUrl}`
       );
+    }
+
+    function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+        <rect width="400" height="240" fill="#111622"/>
+        <rect x="14" y="14" width="372" height="212" rx="14" fill="#171f30" stroke="${corFaixa}" stroke-width="2"/>
+        <path d="M150 54 L182 40 L218 40 L250 54 L276 86 L252 104 L236 86 L236 184 L164 184 L164 86 L148 104 L124 86 Z" fill="${corTopo}" stroke="#090c12" stroke-width="3"/>
+        <rect x="164" y="110" width="72" height="18" fill="${corFaixa}" opacity="0.85"/>
+        <text x="200" y="206" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#f3f6fb">${titulo}</text>
+        <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9aa6bd">${subtitulo}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const CAMISAS_PADRAO = [
+      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
+      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
+      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f2d472") },
+      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
+    ];
+
+    function normalizeFotosArray(rawFotos) {
+      return CAMISAS_PADRAO.map((padrao, idx) => {
+        const item = Array.isArray(rawFotos) && rawFotos[idx] ? rawFotos[idx] : {};
+        return {
+          ...padrao,
+          ...item,
+          img: item.img || padrao.img
+        };
+      });
+    }
+
+    let state = {
+      activeMode: "loja",
+      config: {
+        valor_cota: 10,
+        data_sorteio: "SÁB • 20H",
+        total_numeros: 50,
+        chave_pix: "(11) 95148-8495",
+        whatsapp: "5511951488495",
+        admin_pin: "1234",
+        ganhador_atual: null,
+        logo_img: "",
+        fotos_camisas: null,
+        mercadorias_extras: [],
+        estoque_loja: {
+          spfc: { P: 5, M: 5, G: 5, GG: 5, XG: 5 },
+          cor: { P: 5, M: 5, G: 5, GG: 5, XG: 5 },
+          pal: { P: 5, M: 5, G: 5, GG: 5, XG: 5 },
+          san: { P: 5, M: 5, G: 5, GG: 5, XG: 5 }
+        },
+        pedidos_loja: [],
+        preco_venda_camisa: 89.90,
+        taxa_entrega: 15.00,
+        link_checkout_online: ""
+      },
+      cotas: [],
+      fotos: normalizeFotosArray(null),
+      selectedSizeByJersey: { spfc: "M", cor: "M", pal: "M", san: "M" },
+      cart: [],
+      lastStoreOrder: null,
+      selected: [],
+      lastReceipt: null,
+      isAdmin: false,
+      sb: null
+    };
+
+    function getActiveCatalogItems() {
+      const extras = Array.isArray(state.config.mercadorias_extras) ? state.config.mercadorias_extras : [];
+      const base = normalizeFotosArray(state.config.fotos_camisas);
+      const normalizedExtras = extras.map((ex, idx) => ({
+        id: ex.id || `extra_${idx}`,
+        nome: ex.nome || "Nova Mercadoria",
+        detalhe: ex.detalhe || "Edição Especial",
+        img: ex.img || makeCamisaSvg(ex.nome || "Nova Mercadoria", ex.detalhe || "Veste Nobre", "#d4af37", "#f2d472")
+      }));
+      return [...base, ...normalizedExtras];
+    }
+
+    function buildDefaultStock() {
+      const stock = {};
+      getActiveCatalogItems().forEach(c => {
+        stock[c.id] = { P: 5, M: 5, G: 5, GG: 5, XG: 5 };
+      });
+      return stock;
+    }
+
+    function normalizeStock(rawStock) {
+      const base = buildDefaultStock();
+      if (!rawStock || typeof rawStock !== "object") return base;
+      getActiveCatalogItems().forEach(c => {
+        if (rawStock[c.id] && typeof rawStock[c.id] === "object") {
+          TAMANHOS_GRADE.forEach(t => {
+            const v = Number(rawStock[c.id][t]);
+            base[c.id][t] = Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+          });
+        }
+      });
+      return base;
+    }
+
+    function getDefaultLogoSvgString() {
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="120" rx="16" fill="#141416" />
+        <defs>
+          <linearGradient id="vnGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f5dc82" />
+            <stop offset="50%" stop-color="#d4af37" />
+            <stop offset="100%" stop-color="#a87c18" />
+          </linearGradient>
+        </defs>
+        <path d="M30 48 L23 28 L43 40 L60 21 L77 40 L97 28 L90 48 Z" fill="url(#vnGold)" stroke="#f5dc82" stroke-width="1.5" />
+        <rect x="30" y="50" width="60" height="8" rx="3" fill="url(#vnGold)" />
+        <line x1="22" y1="68" x2="98" y2="68" stroke="#d4af37" stroke-width="1.5" opacity="0.8" />
+        <text x="60" y="90" text-anchor="middle" font-size="14.5" font-weight="900" fill="#f8fafc" letter-spacing="1.2">VESTE NOBRE</text>
+      </svg>`;
+    }
+
+    function getLogoHtml() {
+      if (state.config.logo_img) return `<img src="${state.config.logo_img}" alt="Logo Veste Nobre" />`;
+      return getDefaultLogoSvgString();
+    }
+
+    function getLogoImageSrc() {
+      if (state.config.logo_img) return state.config.logo_img;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(getDefaultLogoSvgString());
     }
 
     function openQrModal() {
@@ -757,100 +880,6 @@
     });
     document.getElementById("btnDownloadQr").addEventListener("click", downloadBrandedQrCard);
 
-    function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
-        <rect width="400" height="240" fill="#111622"/>
-        <rect x="14" y="14" width="372" height="212" rx="14" fill="#171f30" stroke="${corFaixa}" stroke-width="2"/>
-        <path d="M150 54 L182 40 L218 40 L250 54 L276 86 L252 104 L236 86 L236 184 L164 184 L164 86 L148 104 L124 86 Z" fill="${corTopo}" stroke="#090c12" stroke-width="3"/>
-        <rect x="164" y="110" width="72" height="18" fill="${corFaixa}" opacity="0.85"/>
-        <text x="200" y="206" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#f3f6fb">${titulo}</text>
-        <text x="200" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9aa6bd">${subtitulo}</text>
-      </svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-
-    const CAMISAS_PADRAO = [
-      { id: "spfc", nome: "São Paulo FC", detalhe: "Modelo Branco", img: makeCamisaSvg("São Paulo FC", "Modelo Branco", "#f8fafc", "#dc2626") },
-      { id: "cor", nome: "Corinthians", detalhe: "Modelo Creme / Branco", img: makeCamisaSvg("Corinthians", "Modelo Creme / Branco", "#f4ecd8", "#d4af37") },
-      { id: "pal", nome: "Palmeiras", detalhe: "Modelo Verde", img: makeCamisaSvg("Palmeiras", "Modelo Verde", "#15803d", "#f2d472") },
-      { id: "san", nome: "Santos FC", detalhe: "Modelo Branco", img: makeCamisaSvg("Santos FC", "Modelo Branco", "#ffffff", "#334155") }
-    ];
-
-    function getActiveCatalogItems() {
-      const extras = Array.isArray(state.config.mercadorias_extras) ? state.config.mercadorias_extras : [];
-      const base = normalizeFotosArray(state.config.fotos_camisas);
-      const normalizedExtras = extras.map((ex, idx) => ({
-        id: ex.id || `extra_${idx}`,
-        nome: ex.nome || "Nova Mercadoria",
-        detalhe: ex.detalhe || "Edição Especial",
-        img: ex.img || makeCamisaSvg(ex.nome || "Nova Mercadoria", ex.detalhe || "Veste Nobre", "#d4af37", "#f2d472")
-      }));
-      return [...base, ...normalizedExtras];
-    }
-
-    function buildDefaultStock() {
-      const stock = {};
-      getActiveCatalogItems().forEach(c => {
-        stock[c.id] = { P: 5, M: 5, G: 5, GG: 5, XG: 5 };
-      });
-      return stock;
-    }
-
-    function normalizeStock(rawStock) {
-      const base = buildDefaultStock();
-      if (!rawStock || typeof rawStock !== "object") return base;
-      getActiveCatalogItems().forEach(c => {
-        if (rawStock[c.id] && typeof rawStock[c.id] === "object") {
-          TAMANHOS_GRADE.forEach(t => {
-            const v = Number(rawStock[c.id][t]);
-            base[c.id][t] = Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
-          });
-        }
-      });
-      return base;
-    }
-
-    function normalizeFotosArray(rawFotos) {
-      return CAMISAS_PADRAO.map((padrao, idx) => {
-        const item = Array.isArray(rawFotos) && rawFotos[idx] ? rawFotos[idx] : {};
-        return {
-          ...padrao,
-          ...item,
-          img: item.img || padrao.img
-        };
-      });
-    }
-
-    let state = {
-      activeMode: "loja",
-      config: {
-        valor_cota: 10,
-        data_sorteio: "SÁB • 20H",
-        total_numeros: 50,
-        chave_pix: "(11) 95148-8495",
-        whatsapp: "5511951488495",
-        admin_pin: "1234",
-        ganhador_atual: null,
-        logo_img: "",
-        fotos_camisas: null,
-        mercadorias_extras: [],
-        estoque_loja: buildDefaultStock(),
-        pedidos_loja: [],
-        preco_venda_camisa: 89.90,
-        taxa_entrega: 15.00,
-        link_checkout_online: ""
-      },
-      cotas: [],
-      fotos: normalizeFotosArray(null),
-      selectedSizeByJersey: { spfc: "M", cor: "M", pal: "M", san: "M" },
-      cart: [],
-      lastStoreOrder: null,
-      selected: [],
-      lastReceipt: null,
-      isAdmin: false,
-      sb: null
-    };
-
     function switchAppMode(mode) {
       state.activeMode = mode === "sorteio" ? "sorteio" : "loja";
       const isLoja = state.activeMode === "loja";
@@ -957,6 +986,31 @@
       });
 
       renderCart();
+    }
+
+    function parseStrict55Phone(rawValue) {
+      let digits = String(rawValue || "").replace(/\D/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if (digits.length === 8 || digits.length === 9) {
+        digits = "5511" + digits;
+      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
+      return { isValid, digits };
+    }
+
+    function formatStrict55Display(digits) {
+      const clean = String(digits || "").replace(/\D/g, "");
+      if (clean.length === 13) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
+      if (clean.length === 12) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
+      return clean;
+    }
+
+    function formatPixWithBank(rawPix) {
+      const clean = String(rawPix || "").trim() || "(11) 95148-8495";
+      if (clean.toLowerCase().includes("nu bank")) return clean;
+      return `${clean} (Nu Bank - Bianca Caroline)`;
     }
 
     function buildOrderWhatsAppText(orderObj) {
@@ -1114,14 +1168,11 @@
       listaPedidos.unshift(pedidoObj);
 
       if (state.sb) {
-        const { error } = await state.sb.from("config_sorteio").update({
+        await state.sb.from("config_sorteio").update({
           estoque_loja: novoEstoque,
           pedidos_loja: listaPedidos.slice(0, 60),
           atualizado_em: new Date().toISOString()
         }).eq("id", 1);
-        if (error) {
-          alert("Aviso: rode o comando SQL de estoque no Supabase para salvar online (" + error.message + ").");
-        }
       }
 
       state.config.estoque_loja = novoEstoque;
@@ -1260,13 +1311,7 @@
 
       state.config.mercadorias_extras = extras;
       const novoEstoque = normalizeStock(state.config.estoque_loja);
-      novoEstoque[slug] = {
-        P: qtdInicial,
-        M: qtdInicial,
-        G: qtdInicial,
-        GG: qtdInicial,
-        XG: qtdInicial
-      };
+      novoEstoque[slug] = { P: qtdInicial, M: qtdInicial, G: qtdInicial, GG: qtdInicial, XG: qtdInicial };
       state.config.estoque_loja = novoEstoque;
       state.selectedSizeByJersey[slug] = "M";
 
@@ -1277,12 +1322,10 @@
           atualizado_em: new Date().toISOString()
         }).eq("id", 1);
         if (error) {
-          setAdminNote("Salvo localmente; rode ALTER TABLE ADD COLUMN IF NOT EXISTS mercadorias_extras jsonb no Supabase para sincronizar.", true);
+          setAdminNote("Salvo localmente; rode ALTER TABLE ADD COLUMN IF NOT EXISTS mercadorias_extras jsonb no Supabase.", true);
         } else {
           setAdminNote(`✅ Mercadoria "${nome}" adicionada ao catálogo e ao estoque!`);
         }
-      } else {
-        setAdminNote(`✅ Mercadoria "${nome}" adicionada ao catálogo!`);
       }
 
       document.getElementById("newMerchName").value = "";
@@ -1389,7 +1432,7 @@
         estoque_loja: novoEstoque,
         atualizado_em: new Date().toISOString()
       }).eq("id", 1);
-      if (error) return setAdminNote("Erro ao salvar estoque (rode o ALTER TABLE no Supabase): " + error.message, true);
+      if (error) return setAdminNote("Erro ao salvar estoque: " + error.message, true);
       state.config.estoque_loja = novoEstoque;
       renderStoreCatalog();
       renderAdminStockAndOrders();
@@ -1607,31 +1650,6 @@
       fwParticles = [];
     }
 
-    function parseStrict55Phone(rawValue) {
-      let digits = String(rawValue || "").replace(/\D/g, "");
-      if (digits.startsWith("00")) digits = digits.slice(2);
-      if (digits.length === 8 || digits.length === 9) {
-        digits = "5511" + digits;
-      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
-        digits = "55" + digits;
-      }
-      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
-      return { isValid, digits };
-    }
-
-    function formatStrict55Display(digits) {
-      const clean = String(digits || "").replace(/\D/g, "");
-      if (clean.length === 13) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
-      if (clean.length === 12) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
-      return clean;
-    }
-
-    function formatPixWithBank(rawPix) {
-      const clean = String(rawPix || "").trim() || "(11) 95148-8495";
-      if (clean.toLowerCase().includes("nu bank")) return clean;
-      return `${clean} (Nu Bank - Bianca Caroline)`;
-    }
-
     function buildConclusionCode(numeros, nome, statusLabel) {
       const numsList = Array.isArray(numeros) ? numeros : [numeros || "00"];
       const numsPart = numsList.map(n => String(n).padStart(2, "0")).join("-");
@@ -1677,33 +1695,6 @@
       });
       if (!batch.some(x => x.numero === cota.numero)) batch.push(cota);
       return batch.sort((a, b) => a.numero - b.numero);
-    }
-
-    function getDefaultLogoSvgString() {
-      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-        <rect width="120" height="120" rx="16" fill="#141416" />
-        <defs>
-          <linearGradient id="vnGold" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#f5dc82" />
-            <stop offset="50%" stop-color="#d4af37" />
-            <stop offset="100%" stop-color="#a87c18" />
-          </linearGradient>
-        </defs>
-        <path d="M30 48 L23 28 L43 40 L60 21 L77 40 L97 28 L90 48 Z" fill="url(#vnGold)" stroke="#f5dc82" stroke-width="1.5" />
-        <rect x="30" y="50" width="60" height="8" rx="3" fill="url(#vnGold)" />
-        <line x1="22" y1="68" x2="98" y2="68" stroke="#d4af37" stroke-width="1.5" opacity="0.8" />
-        <text x="60" y="90" text-anchor="middle" font-size="14.5" font-weight="900" fill="#f8fafc" letter-spacing="1.2">VESTE NOBRE</text>
-      </svg>`;
-    }
-
-    function getLogoHtml() {
-      if (state.config.logo_img) return `<img src="${state.config.logo_img}" alt="Logo Veste Nobre" />`;
-      return getDefaultLogoSvgString();
-    }
-
-    function getLogoImageSrc() {
-      if (state.config.logo_img) return state.config.logo_img;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(getDefaultLogoSvgString());
     }
 
     function downloadReceiptCardImage(dados) {
