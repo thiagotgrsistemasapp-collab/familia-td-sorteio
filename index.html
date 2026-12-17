@@ -598,8 +598,19 @@
               <option value="Cartão / Link">Cartão / Link</option>
               <option value="Dinheiro">Dinheiro</option>
             </select>
+            <select id="manSaleInstallments">
+              <option value="1x (À vista)">1x (À vista)</option>
+              <option value="2x">2x</option>
+              <option value="3x">3x</option>
+              <option value="4x">4x</option>
+              <option value="6x">6x</option>
+              <option value="10x">10x</option>
+              <option value="12x">12x</option>
+            </select>
+            <input id="manSaleReceivedDate" type="date" title="Data de recebimento" />
             <select id="manSaleStatus">
               <option value="Efetivada">Efetivada</option>
+              <option value="Reservada">Reservada</option>
               <option value="Pendente">Pendente</option>
               <option value="Cancelada">Cancelada</option>
             </select>
@@ -1291,6 +1302,8 @@
         telefone: phone,
         entrega: `${state.selectedShippingLabel}${street ? ` - ${street}, ${num} (${bairro})` : ""}`,
         pagamento: payMethod === "cartao" ? "Cartão / Link" : "PIX",
+        parcelamento: "1x (À vista)",
+        dataRecebimento: new Date().toISOString().slice(0, 10),
         itens: state.cart.map(i => ({ ...i, unitPrice: Number(i.unitPrice || state.config.preco_venda_camisa || 89.90) })),
         total,
         status: "Efetivada"
@@ -1708,6 +1721,25 @@
       setAdminNote("Configurações salvas online!");
     });
 
+    document.getElementById("admCotaNum").addEventListener("input", () => {
+      const num = Number(document.getElementById("admCotaNum").value);
+      if (!num) return;
+      const c = state.cotas.find(x => x.numero === num);
+      if (c) loadRaffleCotaPreview(c);
+    });
+
+    document.getElementById("admCotaStatus").addEventListener("change", () => {
+      const num = Number(document.getElementById("admCotaNum").value);
+      if (!num) return;
+      const c = state.cotas.find(x => x.numero === num);
+      if (!c) return;
+      loadRaffleCotaPreview({
+        ...c,
+        nome: document.getElementById("admCotaNome").value.trim() || c.nome,
+        telefone: document.getElementById("admCotaFone").value.trim() || c.telefone
+      }, document.getElementById("admCotaStatus").value);
+    });
+
     document.getElementById("btnUpdateRaffleCota").addEventListener("click", async () => {
       if (!state.sb) return;
       const numero = Number(document.getElementById("admCotaNum").value);
@@ -1872,11 +1904,15 @@
       document.getElementById("adminStoreOrdersList").innerHTML = pedidos.length
         ? pedidos.map((p, idx) => {
             const resumoItens = (p.itens || []).map(i => `${i.qty}x ${i.nome} (${i.size})`).join(", ");
+            const dataRecFmt = p.dataRecebimento ? p.dataRecebimento.split("-").reverse().join("/") : "A definir";
+            const parcNum = parseInt(p.parcelamento || "1", 10) || 1;
+            const parcInfo = parcNum > 1 ? `${p.parcelamento} (${formatBRL((p.total || 0) / parcNum)}/x)` : "1x (À vista)";
             return `
               <div class="cart-item">
                 <div style="font-size:12px;">
                   <strong style="color:var(--gold-2);">${p.codigo}</strong> • <strong>${p.origem || "Site"}</strong> • ${p.data || ""}<br />
-                  Cliente: <strong>${p.cliente}</strong> • Pagamento: <strong>${p.pagamento}</strong> • Status: <strong>${p.status}</strong> • Total: <strong style="color:#4ade80;">${formatBRL(p.total)}</strong><br />
+                  Cliente: <strong>${p.cliente}</strong> • Pagamento: <strong>${p.pagamento}</strong> • Parcelas: <strong>${parcInfo}</strong><br />
+                  Reserva / Status: <strong>${p.status}</strong> • Recebimento: <strong>${dataRecFmt}</strong> • Total: <strong style="color:#4ade80;">${formatBRL(p.total)}</strong><br />
                   Itens: ${resumoItens}
                 </div>
                 <div class="actions">
@@ -1902,6 +1938,8 @@
           document.getElementById("manSaleQty").value = it.qty || 1;
           document.getElementById("manSaleClient").value = p.cliente || "";
           document.getElementById("manSalePayment").value = p.pagamento || "PIX";
+          document.getElementById("manSaleInstallments").value = p.parcelamento || "1x (À vista)";
+          document.getElementById("manSaleReceivedDate").value = p.dataRecebimento || "";
           document.getElementById("manSaleStatus").value = p.status || "Efetivada";
           document.getElementById("btnCancelSaleEdit").classList.remove("hidden");
         });
@@ -2047,6 +2085,8 @@
       document.getElementById("saleFormHeading").textContent = "➕ Incluir Nova Venda (Site ou Presencial)";
       document.getElementById("manSaleClient").value = "";
       document.getElementById("manSaleQty").value = "1";
+      document.getElementById("manSaleInstallments").value = "1x (À vista)";
+      document.getElementById("manSaleReceivedDate").value = "";
       document.getElementById("manSaleStatus").value = "Efetivada";
       document.getElementById("btnCancelSaleEdit").classList.add("hidden");
     }
@@ -2060,6 +2100,8 @@
       const qty = Math.max(1, Math.floor(Number(document.getElementById("manSaleQty").value || 1)));
       const cliente = document.getElementById("manSaleClient").value.trim() || (origem === "Presencial" ? "Cliente Presencial" : "Cliente Site");
       const pagamento = document.getElementById("manSalePayment").value;
+      const parcelamento = document.getElementById("manSaleInstallments").value || "1x (À vista)";
+      const dataRecebimento = document.getElementById("manSaleReceivedDate").value || "";
       const status = document.getElementById("manSaleStatus").value;
 
       const catalogo = getActiveCatalogItems();
@@ -2088,6 +2130,8 @@
           origem,
           cliente,
           pagamento,
+          parcelamento,
+          dataRecebimento,
           status,
           itens: [{ jerseyId: item.id, nome: item.nome, detalhe: item.detalhe, unitPrice, size, qty }],
           total
@@ -2105,6 +2149,8 @@
           telefone: "",
           entrega: origem === "Presencial" ? "Retirada / Presencial" : "Envio / Site",
           pagamento,
+          parcelamento,
+          dataRecebimento,
           itens: [{ jerseyId: item.id, nome: item.nome, detalhe: item.detalhe, unitPrice, size, qty }],
           total,
           status
@@ -2143,17 +2189,21 @@
         </tr>`;
       }).join("");
 
-      const salesRowsHtml = pedidos.length ? pedidos.map(p => `
-        <tr>
-          <td>${p.codigo}</td>
-          <td>${p.origem || "Site"}</td>
-          <td>${p.cliente}</td>
-          <td>${(p.itens || []).map(i => `${i.qty}x ${i.nome} (${i.size})`).join(", ")}</td>
-          <td>${p.pagamento}</td>
-          <td>${p.status}</td>
-          <td><strong>${formatBRL(p.total)}</strong></td>
-        </tr>
-      `).join("") : `<tr><td colspan="7" style="text-align:center;">Sem vendas registradas</td></tr>`;
+      const salesRowsHtml = pedidos.length ? pedidos.map(p => {
+        const dataRecFmt = p.dataRecebimento ? p.dataRecebimento.split("-").reverse().join("/") : "-";
+        return `
+          <tr>
+            <td>${p.codigo}</td>
+            <td>${p.origem || "Site"}</td>
+            <td>${p.cliente}</td>
+            <td>${(p.itens || []).map(i => `${i.qty}x ${i.nome} (${i.size})`).join(", ")}</td>
+            <td>${p.pagamento} (${p.parcelamento || "1x"})</td>
+            <td>${p.status}</td>
+            <td>${dataRecFmt}</td>
+            <td><strong>${formatBRL(p.total)}</strong></td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="8" style="text-align:center;">Sem vendas registradas</td></tr>`;
 
       const reqRowsHtml = reqs.length ? reqs.map(r => `
         <tr>
@@ -2236,7 +2286,7 @@
           <h2>3. Histórico de Vendas (Site & Presencial)</h2>
           <table>
             <thead>
-              <tr><th>Código</th><th>Origem</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th>Status</th><th>Total</th></tr>
+              <tr><th>Código</th><th>Origem</th><th>Cliente</th><th>Itens</th><th>Pagamento / Parcelas</th><th>Reserva / Status</th><th>Recebimento</th><th>Total</th></tr>
             </thead>
             <tbody>${salesRowsHtml}</tbody>
           </table>
