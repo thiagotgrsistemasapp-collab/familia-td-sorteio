@@ -83,7 +83,6 @@
       letter-spacing: 0.7px; color: var(--gold-2); text-transform: uppercase;
     }
 
-    /* Vitrine Loja */
     .store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 22px; }
     .store-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
@@ -126,7 +125,6 @@
     .stock-hint.low { color: #fbbf24; }
     .stock-hint.zero { color: #f87171; }
 
-    /* Lightbox */
     .photo-lightbox-overlay {
       position: fixed; inset: 0; z-index: 9999;
       background: rgba(6, 9, 15, 0.92); backdrop-filter: blur(6px);
@@ -144,7 +142,6 @@
       display: block; margin: 0 auto 14px;
     }
 
-    /* Checkout */
     .steps-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .step-pill {
       padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
@@ -224,7 +221,6 @@
     .auth-msg { font-size: 12px; color: #fbbf24; margin-top: 4px; }
     .status-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-    /* Admin sub-abas para Estoque/Solicitações, Vendas e Configurações */
     .admin-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .admin-subtab {
       padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 800;
@@ -234,7 +230,6 @@
       background: rgba(212, 175, 55, 0.22); color: var(--gold-2); border-color: var(--gold);
     }
 
-    /* Sorteio */
     .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
     .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
@@ -286,7 +281,6 @@
   </style>
 </head>
 <body>
-  <!-- Modal Foto Ampliada -->
   <div id="photoLightboxOverlay" class="photo-lightbox-overlay hidden" role="dialog" aria-modal="true" aria-label="Visualizar Camisa">
     <div class="photo-lightbox-card">
       <img id="lightboxImg" src="" alt="Foto ampliada da camisa" />
@@ -329,9 +323,6 @@
       </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- SEÇÃO 1: LOJA OFICIAL                                     -->
-    <!-- ========================================================= -->
     <main id="storeSection">
       <div id="viewCatalogStage">
         <div class="manto-banner">👕 CATÁLOGO OFICIAL VESTE NOBRE • CLIQUE NA FOTO PARA AMPLIAR E ESCOLHA O TAMANHO 👕</div>
@@ -465,9 +456,6 @@
       </section>
     </main>
 
-    <!-- ========================================================= -->
-    <!-- SEÇÃO 2: SORTEIO OFICIAL COMPLETO (RIFA)                  -->
-    <!-- ========================================================= -->
     <main id="raffleSection" class="hidden">
       <div id="winnerBanner" class="winner-box hidden"></div>
 
@@ -526,9 +514,6 @@
       </section>
     </main>
 
-    <!-- ========================================================= -->
-    <!-- PAINEL ADMINISTRATIVO UNIFICADO                           -->
-    <!-- ========================================================= -->
     <section class="panel hidden" id="adminPanel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
         <h2 style="margin:0;">Painel Administrativo • Veste Nobre</h2>
@@ -545,7 +530,6 @@
       </div>
       <p id="adminStatusNote" class="status-note">Pronto.</p>
 
-      <!-- SUB-ABA 1: ESTOQUE UNIFICADO & SOLICITAÇÕES -->
       <div id="adminTabEstoque">
         <div class="sub-box">
           <h2>📦 Adicionar Nova Mercadoria ao Catálogo e Estoque</h2>
@@ -590,7 +574,6 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 2: VENDAS (INCLUIR, EDITAR, EXCLUIR - SITE E PRESENCIAL) -->
       <div id="adminTabVendas" class="hidden">
         <div class="sub-box">
           <h2 id="saleFormHeading">➕ Incluir Nova Venda (Site ou Presencial)</h2>
@@ -631,7 +614,6 @@
         <div id="adminStoreOrdersList"></div>
       </div>
 
-      <!-- SUB-ABA 3: CONFIGURAÇÕES, LOGO & SORTEIO -->
       <div id="adminTabConfig" class="hidden">
         <h2>Logo da Marca</h2>
         <div class="form-row">
@@ -641,7 +623,7 @@
 
         <h2>Configurações Gerais, PIX, Cartão & Sorteio</h2>
         <div class="form-row">
-          <input id="cfgPix" type="text" placeholder="Chave PIX (ex: 11951488495)" />
+          <input id="cfgPix" type="text" placeholder="Chave PIX (ex: +5511951488495 ou chave aleatória)" />
           <input id="cfgPixReceiver" type="text" placeholder="Nome do recebedor (ex: VESTE NOBRE)" />
           <input id="cfgPixCity" type="text" placeholder="Cidade (ex: SAO PAULO)" />
           <input id="cfgZap" type="text" placeholder="WhatsApp vendas (5511951488495)" />
@@ -670,6 +652,7 @@
           </select>
           <button id="btnUpdateRaffleCota" type="button" class="amber">Atualizar Cota Online</button>
         </div>
+        <div id="adminRafflePreviewBox" class="receipt-box hidden"></div>
       </div>
     </section>
   </div>
@@ -689,13 +672,23 @@
 
     const memStore = {};
     function formatBRL(v) { return `R$ ${Number(v || 0).toFixed(2).replace(".", ",")}`; }
-    function getCleanPixKey() { return String(state.config.chave_pix || "(11) 95148-8495").trim(); }
+    function getCleanPixKey() { return String(state.config.chave_pix || "+5511951488495").trim(); }
 
     function setAdminNote(msg, isError = false) {
       const el = document.getElementById("adminStatusNote");
       if (!el) return;
       el.textContent = msg;
       el.style.color = isError ? "#f87171" : "#4ade80";
+    }
+
+    function formatarChavePixEMV(rawKey) {
+      const k = String(rawKey || "").trim();
+      if (k.includes("@") || (k.includes("-") && k.length >= 32)) return k;
+      if (k.startsWith("+")) return "+" + k.replace(/\D/g, "");
+      const digits = k.replace(/\D/g, "");
+      if (digits.length === 10 || digits.length === 11) return `+55${digits}`;
+      if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) return `+${digits}`;
+      return digits || k;
     }
 
     function crc16Ccitt(str) {
@@ -716,7 +709,7 @@
     }
 
     function buildPixPayloadWithAmount(rawKey, amountNum, txid = "VESTENOBRE") {
-      const key = String(rawKey || "").replace(/\s+/g, "").trim();
+      const key = formatarChavePixEMV(rawKey);
       const amt = Math.max(0.01, Number(amountNum || 0)).toFixed(2);
       const receiver = String(state.config.pix_receiver || "VESTE NOBRE")
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().slice(0, 25) || "VESTE NOBRE";
@@ -741,6 +734,78 @@
         "6304";
 
       return payloadSemCrc + crc16Ccitt(payloadSemCrc);
+    }
+
+    function parseStrict55Phone(rawValue) {
+      let digits = String(rawValue || "").replace(/\D/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      if (digits.length === 8 || digits.length === 9) {
+        digits = "5511" + digits;
+      } else if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      const isValid = /^55\d{2}\d{8,9}$/.test(digits);
+      return { isValid, digits };
+    }
+
+    function formatStrict55Display(digits) {
+      const clean = String(digits || "").replace(/\D/g, "");
+      if (clean.length === 13) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 9)}-${clean.slice(9)}`;
+      if (clean.length === 12) return `+${clean.slice(0, 2)} (${clean.slice(2, 4)}) ${clean.slice(4, 8)}-${clean.slice(8)}`;
+      return clean;
+    }
+
+    function formatPixWithBank(rawPix) {
+      const clean = String(rawPix || "").trim() || "(11) 95148-8495";
+      if (clean.toLowerCase().includes("nu bank")) return clean;
+      return `${clean} (Nu Bank - Bianca Caroline)`;
+    }
+
+    function buildConclusionCode(numeros, nome, statusLabel) {
+      const numsList = Array.isArray(numeros) ? numeros : [numeros || "00"];
+      const numsPart = numsList.map(n => String(n).padStart(2, "0")).join("-");
+      const cleanNome = String(nome || "VN").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "VN";
+      const tag = statusLabel === "pago" ? "PG" : "RS";
+      const seed = (numsPart + cleanNome + tag).split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 99999, 10007);
+      return `VN-${tag}-${numsPart}-${cleanNome}-${String(seed).padStart(5, "0")}`;
+    }
+
+    function getBuyerRelatedCotas(cota) {
+      if (!cota || (!cota.telefone && !cota.nome)) return cota ? [cota] : [];
+      const total = Math.min(100, Math.max(1, Number(state.config.total_numeros || 50)));
+      const visiveis = state.cotas.slice(0, total);
+      const targetPhone = String(cota.telefone || "").replace(/\D/g, "");
+      const targetName = String(cota.nome || "").trim().toLowerCase();
+
+      const matches = visiveis.filter(item => {
+        if (item.status === "livre") return false;
+        const itemPhone = String(item.telefone || "").replace(/\D/g, "");
+        const itemName = String(item.nome || "").trim().toLowerCase();
+        if (targetPhone && itemPhone && targetPhone === itemPhone) return true;
+        if (!targetPhone && targetName && itemName && targetName === itemName) return true;
+        return false;
+      });
+
+      if (!matches.some(m => m.numero === cota.numero)) matches.push(cota);
+      return matches.sort((a, b) => a.numero - b.numero);
+    }
+
+    function getSamePurchaseBatchCotas(cota, allBuyerCotas) {
+      if (!cota || !Array.isArray(allBuyerCotas) || allBuyerCotas.length <= 1) {
+        return allBuyerCotas || (cota ? [cota] : []);
+      }
+      const baseTs = cota.atualizado_em ? Date.parse(cota.atualizado_em) : NaN;
+      if (!Number.isFinite(baseTs)) {
+        const sameStatus = allBuyerCotas.filter(x => x.status === cota.status);
+        return sameStatus.length ? sameStatus : [cota];
+      }
+      const batch = allBuyerCotas.filter(item => {
+        const itemTs = item.atualizado_em ? Date.parse(item.atualizado_em) : NaN;
+        if (!Number.isFinite(itemTs)) return item.numero === cota.numero;
+        return Math.abs(itemTs - baseTs) <= 120000;
+      });
+      if (!batch.some(x => x.numero === cota.numero)) batch.push(cota);
+      return batch.sort((a, b) => a.numero - b.numero);
     }
 
     function makeCamisaSvg(titulo, subtitulo, corTopo, corFaixa) {
@@ -903,9 +968,7 @@
       const payload = { id: 1, ...fields, atualizado_em: new Date().toISOString() };
       if (state.sb) {
         const { error } = await state.sb.from("config_sorteio").upsert(payload);
-        if (error) {
-          setAdminNote("Aviso ao salvar no Supabase: " + error.message, true);
-        }
+        if (error) setAdminNote("Aviso ao salvar no Supabase: " + error.message, true);
       }
     }
 
@@ -1268,7 +1331,6 @@
       window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
     });
 
-    // Sorteio / Rifa
     function getSelectedRaffleMantoInfo() {
       const mantoSel = document.getElementById("mantoEscolhidoSelect");
       const tamSel = document.getElementById("tamanhoMantoSelect");
@@ -1343,6 +1405,103 @@
       syncRaffleMantoUI();
     }
 
+    async function confirmBatchCotasAsPaid(numerosList, nomeFinal, foneFinal) {
+      if (!state.sb) return setAdminNote("Sem conexão com o Supabase.", true);
+      if (!Array.isArray(numerosList) || !numerosList.length) return;
+
+      const batchTs = new Date().toISOString();
+      for (const num of numerosList) {
+        const { error } = await state.sb.from("cotas_sorteio").upsert({
+          numero: num, status: "pago", nome: nomeFinal, telefone: foneFinal, atualizado_em: batchTs
+        });
+        if (error) {
+          setAdminNote(`Erro ao confirmar cota #${num}: ` + error.message, true);
+          return;
+        }
+      }
+
+      await pullSupabaseState();
+      const principal = state.cotas.find(x => x.numero === numerosList[0]) || {
+        numero: numerosList[0], status: "pago", nome: nomeFinal, telefone: foneFinal, atualizado_em: batchTs
+      };
+      loadRaffleCotaPreview(principal, "pago");
+      setAdminNote(`✅ Lote (${numerosList.map(n => "#" + String(n).padStart(2, "0")).join(", ")}) confirmado como PAGO!`);
+    }
+
+    function loadRaffleCotaPreview(cota, overrideStatus = null) {
+      if (!cota) return;
+      const statusAtual = overrideStatus || cota.status || "livre";
+      document.getElementById("admCotaNum").value = cota.numero;
+      document.getElementById("admCotaNome").value = cota.nome || "";
+      document.getElementById("admCotaFone").value = cota.telefone || "";
+      document.getElementById("admCotaStatus").value = statusAtual;
+
+      const preview = document.getElementById("adminRafflePreviewBox");
+      if (!preview) return;
+      if (statusAtual === "livre" && !cota.nome && !cota.telefone) {
+        preview.classList.add("hidden");
+        return;
+      }
+
+      const todasDoComprador = getBuyerRelatedCotas(cota);
+      const loteAtual = getSamePurchaseBatchCotas(cota, todasDoComprador);
+      const loteNumeros = loteAtual.map(x => x.numero);
+      const loteNumsFormatados = loteNumeros.map(n => String(n).padStart(2, "0")).join(", ");
+      const valorLote = (loteNumeros.length * Number(state.config.valor_cota || 10)).toFixed(2).replace(".", ",");
+      const codigoLote = buildConclusionCode(loteNumeros, cota.nome, statusAtual);
+      const parsedBuyer = parseStrict55Phone(cota.telefone);
+      const foneExibir = parsedBuyer.isValid ? formatStrict55Display(parsedBuyer.digits) : (cota.telefone || "Não informado");
+      const shareUrl = window.location.origin + window.location.pathname;
+      const pendentesLote = loteAtual.filter(x => x.status !== "pago");
+
+      preview.classList.remove("hidden");
+
+      if (statusAtual === "pago") {
+        const zapBuyer = parsedBuyer.isValid ? parsedBuyer.digits : "";
+        const msgBoaSorte = encodeURIComponent(
+          `👑 VESTE NOBRE 👑\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `✅ PAGAMENTO CONFIRMADO!\n\n` +
+          `Olá, ${cota.nome || "Participante"}! O pagamento referente às suas cotas foi validado.\n\n` +
+          `🎟️ Números Confirmados: ${loteNumsFormatados}\n` +
+          `💰 Valor Total: R$ ${valorLote}\n` +
+          `🔐 Código de Conclusão: ${codigoLote}\n` +
+          `🏆 O ganhador escolhe apenas 1 camisa entre as 4!\n` +
+          `🔗 Link do Sorteio: ${shareUrl}\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `🍀 Boa sorte no sorteio!`
+        );
+
+        preview.innerHTML = `
+          <strong style="color:#4ade80;">✅ Cota #${String(cota.numero).padStart(2, "0")} • Status: PAGO</strong><br />
+          Participante: <strong>${cota.nome || "Não informado"}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
+          Lote desta compra (${loteNumeros.length} cota(s)): <strong>${loteNumsFormatados}</strong> • Total: <strong>R$ ${valorLote}</strong><br />
+          Código: <span class="receipt-code">${codigoLote}</span>
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+            ${pendentesLote.length > 0 ? `<button id="btnConfirmBatchPaid" type="button" class="amber" style="padding:8px 12px;font-size:12px;">✅ Validar todo o lote (${loteNumsFormatados}) como PAGO</button>` : ""}
+            ${zapBuyer ? `<a href="https://wa.me/${zapBuyer}?text=${msgBoaSorte}" target="_blank" rel="noopener" style="display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;padding:8px 12px;border-radius:8px;font-size:12px;">📲 Enviar Boa Sorte no WhatsApp (${loteNumsFormatados})</a>` : ""}
+          </div>
+        `;
+      } else {
+        preview.innerHTML = `
+          <strong style="color:#fbbf24;">⏳ Cota #${String(cota.numero).padStart(2, "0")} • Status: RESERVADO</strong><br />
+          Participante: <strong>${cota.nome || "Não informado"}</strong> | WhatsApp: <strong>${foneExibir}</strong><br />
+          Lote desta compra (${loteNumeros.length} cota(s)): <strong>${loteNumsFormatados}</strong> • Total: <strong>R$ ${valorLote}</strong><br />
+          Código: <span class="receipt-code">${codigoLote}</span>
+          <div style="margin-top:10px;">
+            <button id="btnConfirmBatchPaid" type="button" class="green" style="padding:8px 12px;font-size:12px;">✅ Validar todo o lote (${loteNumsFormatados}) como PAGO</button>
+          </div>
+        `;
+      }
+
+      const btnBatch = document.getElementById("btnConfirmBatchPaid");
+      if (btnBatch) {
+        btnBatch.addEventListener("click", () => {
+          confirmBatchCotasAsPaid(loteNumeros, cota.nome || "", cota.telefone || "");
+        });
+      }
+    }
+
     function renderRaffleGrid() {
       const total = Math.min(100, Math.max(1, Number(state.config.total_numeros || 50)));
       const grid = document.getElementById("cotasGrid");
@@ -1357,11 +1516,8 @@
           const c = state.cotas.find(x => x.numero === num);
           if (!c) return;
           if (state.isAdmin) {
-            document.getElementById("admCotaNum").value = c.numero;
-            document.getElementById("admCotaNome").value = c.nome || "";
-            document.getElementById("admCotaFone").value = c.telefone || "";
-            document.getElementById("admCotaStatus").value = c.status || "livre";
-            setAdminNote(`Cota #${c.numero} carregada no painel Admin.`);
+            loadRaffleCotaPreview(c);
+            setAdminNote(`Cota #${c.numero} carregada na aba Configurações & Rifa.`);
             return;
           }
           if (c.status !== "livre") return alert(`Número ${num} já está ${c.status}.`);
@@ -1392,8 +1548,10 @@
       if (!info.tamanho) return alert("Escolha o tamanho (P, M, G, GG ou XG) da camisa.");
       if (!state.selectedCotas.length) return alert("Escolha pelo menos 1 número livre.");
       const nome = document.getElementById("raffleBuyerName").value.trim();
-      const fone = document.getElementById("raffleBuyerPhone").value.trim();
-      if (!nome || !fone) return alert("Preencha seu nome e WhatsApp.");
+      const foneRaw = document.getElementById("raffleBuyerPhone").value.trim();
+      const parsedPhone = parseStrict55Phone(foneRaw);
+      if (!nome) return alert("Preencha seu nome completo.");
+      if (!parsedPhone.isValid) return alert("Informe o WhatsApp com 55 + DDD + número (ex: 5511999999999).");
       if (!state.sb) return alert("Sem conexão com o banco.");
 
       const { data: atuais } = await state.sb.from("cotas_sorteio").select("numero,status").in("numero", state.selectedCotas);
@@ -1404,33 +1562,66 @@
       }
 
       const nums = [...state.selectedCotas];
+      const batchTs = new Date().toISOString();
       for (const n of nums) {
         await state.sb.from("cotas_sorteio").upsert({
-          numero: n, status: "reservado", nome, telefone: fone, atualizado_em: new Date().toISOString()
+          numero: n, status: "reservado", nome, telefone: parsedPhone.digits, atualizado_em: batchTs
         });
       }
 
+      const numsFormatados = nums.map(n => String(n).padStart(2, "0")).join(", ");
       const totalVal = formatBRL(nums.length * Number(state.config.valor_cota || 10));
+      const foneVisual = formatStrict55Display(parsedPhone.digits);
+      const pixFormatado = formatPixWithBank(state.config.chave_pix);
+      const codigoConclusao = buildConclusionCode(nums, nome, "reservado");
+      const shareUrl = window.location.origin + window.location.pathname;
+
       const box = document.getElementById("raffleReceiptBox");
       box.classList.remove("hidden");
       box.innerHTML = `
-        <strong style="color:var(--gold-2);">✅ Reserva registrada!</strong><br />
-        Participante: <strong>${nome}</strong> (${fone})<br />
-        Cotas: <strong>${nums.map(n => String(n).padStart(2, "0")).join(", ")}</strong> • Total: <strong>${totalVal}</strong><br />
-        Camisa escolhida (1): <strong>${info.label}</strong> • Tamanho: <strong>${info.tamanho}</strong><br />
-        Chave PIX: <strong>${getCleanPixKey()}</strong>
+        <strong style="color:var(--gold-2);">👑 VESTE NOBRE 👑</strong><br />
+        Sorteio Oficial de Camisas<br />
+        ━━━━━━━━━━━━━━━━━━━━<br />
+        📋 <strong>COMPROVANTE DE RESERVA</strong><br /><br />
+        👤 Participante: <strong>${nome}</strong><br />
+        📱 WhatsApp: <strong>${foneVisual}</strong><br />
+        🎟️ Números Reservados: <strong>${numsFormatados}</strong><br />
+        💰 Valor Total: <strong>${totalVal}</strong><br />
+        👕 Camisa (apenas 1): <strong>${info.label}</strong><br />
+        📏 Tamanho: <strong>${info.tamanho}</strong><br />
+        🔑 Chave PIX: <strong>${pixFormatado}</strong><br />
+        🔐 Código de Conclusão: <span class="receipt-code">${codigoConclusao}</span><br />
+        🔗 Link do Sorteio: ${shareUrl}<br />
+        ━━━━━━━━━━━━━━━━━━━━<br />
+        🏆 O ganhador escolhe apenas 1 camisa entre as 4!<br /><br />
+        Aguardando comprovante de pagamento, para confirmação de reserva
       `;
 
       const msg = encodeURIComponent(
-        `👑 *VESTE NOBRE • SORTEIO* 👑\nParticipante: ${nome}\nWhatsApp: ${fone}\nCotas: ${nums.map(n => String(n).padStart(2, "0")).join(", ")}\nTotal: ${totalVal}\nCamisa (apenas 1): ${info.label}\nTamanho: ${info.tamanho}\nChave PIX: ${getCleanPixKey()}`
+        `👑 VESTE NOBRE 👑\n` +
+        `Sorteio Oficial de Camisas\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `📋 COMPROVANTE DE RESERVA\n\n` +
+        `👤 Participante: ${nome}\n` +
+        `📱 WhatsApp: ${foneVisual}\n` +
+        `🎟️ Números Reservados: ${numsFormatados}\n` +
+        `💰 Valor Total: ${totalVal}\n` +
+        `👕 Camisa (apenas 1): ${info.label}\n` +
+        `📏 Tamanho: ${info.tamanho}\n` +
+        `🔑 Chave PIX: ${pixFormatado}\n` +
+        `🔐 Código de Conclusão: ${codigoConclusao}\n` +
+        `🔗 Link do Sorteio: ${shareUrl}\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n` +
+        `🏆 O ganhador escolhe apenas 1 camisa entre as 4!\n\n` +
+        `Aguardando comprovante de pagamento, para confirmação de reserva`
       );
+
       const zap = String(state.config.whatsapp || "5511951488495").replace(/\D/g, "") || "5511951488495";
       state.selectedCotas = [];
       await pullSupabaseState();
       window.open(`https://wa.me/${zap}?text=${msg}`, "_blank");
     });
 
-    // Alternância Loja / Sorteio
     document.getElementById("tabBtnLoja").addEventListener("click", () => {
       document.getElementById("storeSection").classList.remove("hidden");
       document.getElementById("raffleSection").classList.add("hidden");
@@ -1444,7 +1635,6 @@
       document.getElementById("tabBtnLoja").classList.remove("active");
     });
 
-    // Sub-abas do Admin
     document.querySelectorAll(".admin-subtab").forEach(btn => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.atab;
@@ -1455,7 +1645,6 @@
       });
     });
 
-    // Admin oculto (#admin ou Ctrl + Shift + A)
     function abrirLoginAdminSecreto() {
       if (state.isAdmin) {
         document.getElementById("adminPanel").classList.remove("hidden");
@@ -1530,6 +1719,8 @@
       });
       if (error) return setAdminNote("Erro ao atualizar cota: " + error.message, true);
       await pullSupabaseState();
+      const updated = state.cotas.find(x => x.numero === numero);
+      if (updated) loadRaffleCotaPreview(updated, status);
       setAdminNote(`Cota #${numero} atualizada para ${status}!`);
     });
 
@@ -1635,7 +1826,6 @@
         });
       });
 
-      // Solicitações de compra (Incluir, Editar, Excluir)
       const reqs = Array.isArray(state.config.solicitacoes_compra) ? state.config.solicitacoes_compra : [];
       document.getElementById("purchaseRequestsList").innerHTML = reqs.length
         ? reqs.map((r, idx) => `
@@ -1678,11 +1868,9 @@
         });
       });
 
-      // Vendas (Editar ou Excluir)
       const pedidos = Array.isArray(state.config.pedidos_loja) ? state.config.pedidos_loja : [];
       document.getElementById("adminStoreOrdersList").innerHTML = pedidos.length
         ? pedidos.map((p, idx) => {
-            const firstItem = (p.itens && p.itens[0]) || { nome: "Camisa", size: "M", qty: 1 };
             const resumoItens = (p.itens || []).map(i => `${i.qty}x ${i.nome} (${i.size})`).join(", ");
             return `
               <div class="cart-item">
@@ -1836,11 +2024,8 @@
         date: new Date().toLocaleString("pt-BR")
       };
 
-      if (editIdxStr !== "" && reqs[Number(editIdxStr)]) {
-        reqs[Number(editIdxStr)] = rec;
-      } else {
-        reqs.unshift(rec);
-      }
+      if (editIdxStr !== "" && reqs[Number(editIdxStr)]) reqs[Number(editIdxStr)] = rec;
+      else reqs.unshift(rec);
 
       state.config.solicitacoes_compra = reqs;
       await persistStoreState({ solicitacoes_compra: reqs });
@@ -1865,7 +2050,6 @@
       document.getElementById("manSaleStatus").value = "Efetivada";
       document.getElementById("btnCancelSaleEdit").classList.add("hidden");
     }
-
     document.getElementById("btnCancelSaleEdit").addEventListener("click", resetSaleForm);
 
     document.getElementById("btnSaveSaleRecord").addEventListener("click", async () => {
@@ -1938,7 +2122,6 @@
       renderAdminMerchAndOrders();
     });
 
-    // Exportar Relatório em PDF com Logo da Veste Nobre e Design
     document.getElementById("btnExportPdfReport").addEventListener("click", () => {
       const items = getActiveCatalogItems();
       const st = normalizeStock(state.config.estoque_loja);
